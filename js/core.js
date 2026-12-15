@@ -3,7 +3,7 @@ import * as THREE from '../lib/three.js';
 
 export const G = {
   mobile: matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent),
-  time: 0, fighters: new Map(), me: null, playing: false, slow: 0, owner: true,
+  time: 0, fighters: new Map(), me: null, playing: false, slow: 0, owner: true, drawn: 0,
 };
 export const S = 1.2;                       // how tall the character is compared to the original one
 export const ARENA = 32, GRAV = 26;
@@ -26,7 +26,7 @@ G.runTasks = () => { for (let i = tasks.length - 1; i >= 0; i--) if (tasks[i].t 
 const DEF = {
   name: 'Fighter' + (100 + Math.random() * 900 | 0), color: '#2fb8b0', xp: 0, lvl: 1, coins: 60, weapon: 'iron', owned: ['iron'], ups: {}, moves: {}, abils: {}, equip: [null, null, null],
   kills: 0, deaths: 0, bestCombo: 0, bestStreak: 0, tips: 0,
-  set: { quality: 'auto', vol: .7, music: true, sens: 1, shake: true, bots: 5 },
+  set: { quality: 'auto', vol: .7, music: true, sens: 1, shake: true, bots: 5, view: 'third' },
 };
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('combo-combat') || '{}'); } catch { /* broken or blocked storage: start fresh */ }
 G.save = { ...DEF, ...saved, set: { ...DEF.set, ...saved.set } };

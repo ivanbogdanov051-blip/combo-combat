@@ -23,7 +23,7 @@ function initParts(sc) {
       void main(){ vec4 c=viewMatrix*vec4(iP.xyz,1.); vec2 q=position.xy; vU=q; vC=iC; vM=vec3(iM,iP.x+iP.z); vec2 o;
         if(iM.x>.5&&iM.x<1.5){ vec3 d=mat3(viewMatrix)*iV.xyz; float l=length(d.xy); vec2 u=l>1e-4?d.xy/l:vec2(0.,1.); float len=iP.w+l*iV.w; o=u*q.y*len+vec2(-u.y,u.x)*q.x*iP.w; }
         else { float s=sin(iV.x),k=cos(iV.x); o=vec2(q.x*k-q.y*s,q.x*s+q.y*k)*iP.w; }
-        c.xy+=o; gl_Position=projectionMatrix*c; }`,
+        vC.a*=iM.x>.5&&iM.x<1.5?smoothstep(.15,.7,-c.z):smoothstep(.35,1.9,-c.z); c.xy+=o; gl_Position=projectionMatrix*c; }`,
     fragmentShader: `uniform sampler2D uN; varying vec2 vU; varying vec4 vC; varying vec3 vM;
       void main(){ float r=length(vU),a; vec3 c=vC.rgb;
         if(vM.x<.5){ a=pow(max(0.,1.-r),2.); }
@@ -73,7 +73,7 @@ function stepBits(dt) {
 // ---------- shock waves and slash crescents ----------
 const rings = [], decals = [], flashes = []; let decalMat;
 const VS = 'varying vec2 vU; varying vec3 vN2,vE; varying float vD; void main(){ vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vD=-p.z; vE=normalize(-p.xyz); vN2=normalize(normalMatrix*normal); gl_Position=projectionMatrix*p; }', END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}';
-const fxMat = (fs, o = {}) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color() }, uN: G.arena.u.uN }, vertexShader: VS, fragmentShader: 'uniform float uT; uniform vec3 uC; uniform sampler2D uN; varying vec2 vU; varying vec3 vN2,vE; varying float vD; void main(){ ' + fs + ' gl_FragColor.rgb*=smoothstep(1.2,6.,vD);' + END, ...o });
+const fxMat = (fs, o = {}, near = '1.2,6.') => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color() }, uN: G.arena.u.uN }, vertexShader: VS, fragmentShader: 'uniform float uT; uniform vec3 uC; uniform sampler2D uN; varying vec2 vU; varying vec3 vN2,vE; varying float vD; void main(){ ' + fs + ' gl_FragColor.rgb*=smoothstep(' + near + ',vD);' + END, ...o });
 const KINDS = {
   ring: [() => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), 'vec2 p=vU*2.-1.; float r=length(p), n=texture2D(uN,vec2(atan(p.y,p.x)*.5,r*.4)).r; float w=mix(.3,.06,uT); float a=smoothstep(w,0.,abs(r-.86+(n-.5)*.12))*(1.-uT)*(1.-uT); a+=smoothstep(.3,.86,r)*step(r,.86)*.05*(1.-uT); gl_FragColor=vec4(uC*a*1.7,1.);'],
   dome: [() => new THREE.SphereGeometry(1, 24, 14), 'float f=pow(clamp(1.-abs(dot(vN2,vE)),0.,1.),2.6); float n=texture2D(uN,vU*vec2(2.,1.)).r; gl_FragColor=vec4(uC*f*(.4+n)*(1.-uT)*.62,1.);'],
@@ -110,7 +110,7 @@ F.light = (p, color, power = 60, life = .25) => { const l = flashes.reduce((x, y
 const TN = 14, SUB = 3, TV = (TN - 1) * SUB + 1, trails = [];
 class Trail {
   constructor() { const g = new THREE.BufferGeometry(); this.p = new Float32Array(TV * 6); this.u = new Float32Array(TV * 4); g.setAttribute('position', new THREE.BufferAttribute(this.p, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(this.u, 2).setUsage(THREE.DynamicDrawUsage)); const ix = []; for (let i = 0; i < TV - 1; i++) { const k = i * 2; ix.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); } g.setIndex(ix);
-    this.m = new THREE.Mesh(g, fxMat('float n=texture2D(uN,vec2(vU.x*.5-uT,vU.y*1.7)).r; float k=clamp(1.-vU.x,0.,1.); float a=pow(k,1.4)*smoothstep(0.,.5,vU.y)*(.35+.65*smoothstep(.3,.7,n+k*.35)); float e=smoothstep(.8,.97,vU.y)*k*k; gl_FragColor=vec4(uC*a*.5+mix(uC,vec3(1.),.5)*e*1.1,1.);')); this.m.frustumCulled = false; this.m.renderOrder = 9; this.m.visible = false; this.s = []; G.render.scene.add(this.m); }
+    this.m = new THREE.Mesh(g, fxMat('float n=texture2D(uN,vec2(vU.x*.5-uT,vU.y*1.7)).r; float k=clamp(1.-vU.x,0.,1.); float a=pow(k,1.4)*smoothstep(0.,.5,vU.y)*(.35+.65*smoothstep(.3,.7,n+k*.35)); float e=smoothstep(.8,.97,vU.y)*k*k; gl_FragColor=vec4(uC*a*.5+mix(uC,vec3(1.),.5)*e*.9,1.); gl_FragColor.rgb*=.8;', {}, '.3,2.4')); this.m.frustumCulled = false; this.m.renderOrder = 9; this.m.visible = false; this.s = []; G.render.scene.add(this.m); }
   add(base, tip, color, life) { if (!this.s.length) this.m.material.uniforms.uT.value = rand(9); this.m.material.uniforms.uC.value.set(color); this.life = life; this.s.unshift({ b: base.clone(), t: tip.clone(), a: 0 }); if (this.s.length > TN) this.s.pop(); this.used = G.time; }
   step(dt) {
     const s = this.s; for (const q of s) q.a += dt / this.life; while (s.length && s[s.length - 1].a >= 1) s.pop(); this.m.visible = s.length > 1; if (!this.m.visible) { if (s.length && G.time - this.used > .1) s.length = 0; return; }
@@ -124,7 +124,7 @@ const grab = slot => { let i = trails.findIndex(t => !t.s.length); if (i < 0) { 
 
 // ---------- afterimages ----------
 const GH = 22, gh = Array.from({ length: GH }, () => ({ t: 0 })); let gmesh, ghi = 0;
-F.ghost = (f, color, life = .3) => { if (f.slot < 0) return; const q = gh[ghi]; q.i = ghi; ghi = (ghi + 1) % GH; q.t = q.life = life; q.c = rgb(color); const src = G.bodies.instanceMatrix.array; gmesh.instanceMatrix.array.set(src.subarray(f.slot * PER * 16, (f.slot + 1) * PER * 16), q.i * PER * 16); gmesh.instanceMatrix.needsUpdate = true; };
+F.ghost = (f, color, life = .3) => { if (f.slot < 0 || f === G.me && G.cam.fp > .4) return; const q = gh[ghi]; q.i = ghi; ghi = (ghi + 1) % GH; q.t = q.life = life; q.c = rgb(color); const src = G.bodies.instanceMatrix.array; gmesh.instanceMatrix.array.set(src.subarray(f.slot * PER * 16, (f.slot + 1) * PER * 16), q.i * PER * 16); gmesh.instanceMatrix.needsUpdate = true; };
 function stepGhosts(dt) { const A = gmesh.instanceColor.array; let on = false; for (let i = 0; i < GH; i++) { const q = gh[i]; if (q.t <= 0 && !q.live) continue; q.t -= dt; q.live = q.t > 0; on = true; const k = Math.max(0, q.t / q.life), n = k * k * .8; for (let j = 0; j < PER; j++) { const w = (i * PER + j) * 3; A[w] = q.c ? q.c[0] * n : 0; A[w + 1] = q.c ? q.c[1] * n : 0; A[w + 2] = q.c ? q.c[2] * n : 0; } } gmesh.visible = on; if (on) gmesh.instanceColor.needsUpdate = true; }
 
 // ---------- damage numbers ----------

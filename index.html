@@ -13,11 +13,12 @@
 <canvas id="view"></canvas>
 <div id="nums" aria-hidden="true"></div>
 <div id="mark" aria-hidden="true"></div>
+<div id="dot" aria-hidden="true"></div>
 
 <section id="title">
   <h1>Combo<br>Combat</h1>
   <p id="load">Loading…</p>
-  <label class="nm">Name<input id="name" maxlength="16" autocomplete="off" spellcheck="false"></label>
+  <label class="nm">Name<input id="name" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
   <button id="play" class="main" disabled>Enter the arena</button>
   <div class="row"><button id="tshop">Shop</button><button id="tmenu">Options and controls</button></div>
   <p id="net">Connecting…</p>
@@ -36,7 +37,7 @@
     <div id="pots"></div>
   </div>
   <div id="board"></div>
-  <div id="top"><button id="shopb" aria-label="Open the shop"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 8v8"/></svg><span id="coins">0</span><em>Shop</em></button><button id="menub" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  <div id="top"><button id="shopb" aria-label="Open the shop"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 8v8"/></svg><span id="coins">0</span><em>Shop</em></button><button id="viewb" aria-label="Switch between first and third person"><svg viewBox="0 0 24 24"><path d="M2 12c5-8 15-8 20 0-5 8-15 8-20 0M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></button><button id="menub" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
   <div id="feed"></div>
   <div id="call"></div>
   <div id="combo"><div><b id="cn">0</b><span>hits</span></div><em id="cr"></em><i><u id="cbar"></u></i></div>

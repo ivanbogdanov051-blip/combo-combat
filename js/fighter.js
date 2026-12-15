@@ -8,6 +8,8 @@ import { weaponModel } from './weapons.js';
 
 const DEG = Math.PI / 180, a = V(), b = V(), c = V(), X = V(), Y = V(), Z = V(), m4 = new THREE.Matrix4(), tmp = new Float32Array(N), white = new THREE.Color(1, 1, 1);
 const FALLBACK = { SW: 'K1', KM: 'K3', KT: 'K3', KH: 'H1', LLLH: 'H1', DH: 'H1', AH: 'A3' };
+// what the eyes must not see of their own body: head, upper arms, face
+const HIDE = { 1: 1, 2: 1, 3: 1, 5: 1 }, FP = [.3, .2], BACK = -.12, fq = new THREE.Quaternion();
 const TOK = { L: 'L', H: 'H', K: 'K' };
 
 export class Fighter {
@@ -34,7 +36,7 @@ export class Fighter {
   free() { for (const g of this.wm) G.render.scene.remove(g); G.render.scene.remove(this.tag); this.tag.material.map.dispose(); this.tag.material.dispose(); }
 
   // ---------- name and health over the head ----------
-  makeTag() { const k = this.tc = document.createElement('canvas'); k.width = 256; k.height = 72; const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: .95 })); this.tag.scale.set(1.9, .535, 1); this.tag.renderOrder = 20; G.render.scene.add(this.tag); this.drawTag(); }
+  makeTag() { const k = this.tc = document.createElement('canvas'); k.width = 256; k.height = 72; const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, alphaTest: .35, fog: false, toneMapped: false })); this.tag.scale.set(1.9, .535, 1); this.tag.renderOrder = 20; G.render.scene.add(this.tag); this.drawTag(); }
   drawTag() {
     if (!this.tc) return; const x = this.tc.getContext('2d'), p = clamp(this.hp / this.maxHp); x.clearRect(0, 0, 256, 72); x.textAlign = 'center'; x.lineJoin = 'round'; x.font = '700 25px "Segoe UI",system-ui,sans-serif'; x.lineWidth = 5; x.strokeStyle = 'rgba(10,12,16,.8)'; const s = `${this.lvl}  ${this.name}`; x.strokeText(s, 128, 30, 246); x.fillStyle = G.leader === this.id ? '#ffcf5a' : '#f2f4f6'; x.fillText(s, 128, 30, 246);
     x.fillStyle = 'rgba(10,12,16,.75)'; x.fillRect(40, 42, 176, 13); x.fillStyle = p > .5 ? '#7bd35f' : p > .25 ? '#ffb52e' : '#f2472f'; x.fillRect(42, 44, 172 * p, 9); this.tag.material.map.needsUpdate = true; this.tagHp = Math.round(this.hp);
@@ -51,9 +53,9 @@ export class Fighter {
   attack(id) {                                              // my own machine decides to attack
     if (!this.knows(id)) { id = FALLBACK[id]; if (!id || (id === 'A3' && this.str === 'AAA')) return false; }
     const m = MOVES[id], t = G.combat.target(this, m.lg > 10 ? 9 : 6.5), i = this.inp, mag = Math.hypot(i.x || 0, i.z || 0); this.loops = this.mvId === id && m.loop || id === 'CY' && this.mvId === 'CY' ? this.loops + 1 : 0;
-    this.tgt = t; if (t) { t.mid(a); this.yaw = Math.atan2(a.x - this.pos.x, a.z - this.pos.z); } else if (mag > .3) this.yaw = Math.atan2(i.x, i.z); else if (this === G.me && G.cam) this.yaw = G.cam.yaw;
+    this.tgt = t; if (t) { t.mid(a); this.yaw = Math.atan2(a.x - this.pos.x, a.z - this.pos.z); } else { const q = G.player?.facing(this); if (q !== null && q !== undefined) this.yaw = q; else if (mag > .3) this.yaw = Math.atan2(i.x, i.z); else if (this === G.me && G.cam) this.yaw = G.cam.yaw; }
     this.start(id); this.str = NEXT[id] || '';
-    if (t) { const d = Math.hypot(a.x - this.pos.x, a.z - this.pos.z), want = m.kick ? 1.35 : Math.min(1.9, this.W.reach * .62); this.lv = clamp((d - want) / Math.max(.09, this.T[0] + (this.T[1] - this.T[0]) * .3), 0, m.lg * 2.1); } else this.lv = m.lg * (mag > .3 ? 1 : .45);
+    if (t) { const d = Math.hypot(a.x - this.pos.x, a.z - this.pos.z), fp = this === G.me && G.save.set.view === 'first', want = m.kick ? (fp ? 1.75 : 1.35) : fp ? clamp(this.W.reach * m.r - .25, 1.7, 2.3) : Math.min(1.9, this.W.reach * .62); this.lv = clamp((d - want) / Math.max(.09, this.T[0] + (this.T[1] - this.T[0]) * .3), 0, m.lg * 2.1); } else this.lv = m.lg * (mag > .3 ? 1 : .45);
     if (m.hop && this.grounded) { this.vel.y = m.hop; this.grounded = false; } if (m.air && m.hang) this.vel.y = Math.max(this.vel.y, 1.5); if (m.slam) this.vel.y = Math.max(this.vel.y, 5);
     this.log(id); G.net.cast({ k: 'a', i: this.id, m: id, y: this.yaw }); return true;
   }
@@ -113,7 +115,7 @@ export class Fighter {
     if (!this.sim) { this.follow2(dt); return; }
     // moving
     const i = this.inp, mag = Math.min(1, Math.hypot(i.x || 0, i.z || 0)), sp = this.speed(); let tx = 0, tz = 0, ac = 80;
-    if (this.st === 'free') { const k = this.block ? .38 : 1; tx = (i.x || 0) * sp * k; tz = (i.z || 0) * sp * k; ac = this.grounded ? 95 : 34; if (mag > .1 && !this.block) this.turn(Math.atan2(i.x, i.z), dt * 15); else if (this.block) { const q = G.combat.target(this, 9); if (q) this.turn(Math.atan2(q.pos.x - p.x, q.pos.z - p.z), dt * 14); } }
+    if (this.st === 'free') { const k = this.block ? .38 : 1; tx = (i.x || 0) * sp * k; tz = (i.z || 0) * sp * k; ac = this.grounded ? 95 : 34; const look = G.player.facing(this), fp = this === G.me && G.cam.fp > .5; if (fp) this.yaw = this.dyaw = G.cam.yaw; else if (this.block) { const q = G.combat.target(this, 9); if (q) this.turn(Math.atan2(q.pos.x - p.x, q.pos.z - p.z), dt * 14); } else if (look !== null) this.turn(look, dt * 16); else if (mag > .1) this.turn(Math.atan2(i.x, i.z), dt * 15); }
     else if (this.st === 'dodge') { const k = clamp(this.stT / .3); const s = 21 * (1 + this.up('step') * .8) * (.45 + k * .55); v.x = this.dx * s; v.z = this.dz * s; tx = v.x; tz = v.z; }
     else if (this.st === 'atk') {
       if (this.mt < this.T[0] && this.tgt && !this.tgt.dead) { this.tgt.mid(a); this.turn(Math.atan2(a.x - p.x, a.z - p.z), dt * 12); }
@@ -121,7 +123,7 @@ export class Fighter {
     } else ac = this.st === 'stun' ? 22 : 40;
     const ddx = tx - v.x, ddz = tz - v.z, d = Math.hypot(ddx, ddz); if (d > 0) { const k = Math.min(1, ac * dt / d); v.x += ddx * k; v.z += ddz * k; }
     const g = this.st === 'atk' && m.hang ? 9 : this.st === 'atk' && m.slam ? (this.mt > this.T[0] ? 120 : 10) : GRAV; v.y -= g * dt; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
-    for (const f of G.fighters.values()) if (f !== this && !f.dead && !f.body.rag && Math.abs(f.pos.y - p.y) < 1.6) { const x = p.x - f.pos.x, z = p.z - f.pos.z, q = x * x + z * z; if (q < .72 && q > 1e-5 && this.st !== 'dodge') { const l = Math.sqrt(q), k = (.85 - l) * .5 / l; p.x += x * k; p.z += z * k; } }
+    for (const f of G.fighters.values()) if (f !== this && !f.dead && !f.body.rag && Math.abs(f.pos.y - p.y) < 1.6) { const x = p.x - f.pos.x, z = p.z - f.pos.z, q = x * x + z * z; const R = this === G.me && G.cam.fp > .5 ? 1.45 : .85; if (q < R * R && q > 1e-5 && this.st !== 'dodge') { const l = Math.sqrt(q), k = (R - l) * .5 / l; p.x += x * k; p.z += z * k; } }
     G.arena.collide(p, .42); const fl = G.arena.support(p.x, p.z, p.y), was = this.grounded;
     if (p.y <= fl + (was && v.y <= 0 ? .4 : 0)) { if (!was) { G.sfx('land', p, clamp(-v.y / 20, .1, .7)); G.fx.dust(p, -v.y * .4, .8, 2.4); this.jumped2 = false; if (m?.air && !m.slam) this.go('free'); } p.y = fl; v.y = Math.max(0, v.y); if (v.y === 0) this.grounded = true; if (m?.slam && !this.landed && this.mt > this.T[0]) { this.landed = true; G.combat.slamLand(this); G.net.cast({ k: 'sl', i: this.id, x: p.x, y: p.y, z: p.z }); this.T = this.T.slice(); this.T[1] = this.mt; this.T[2] = this.mt + .22; this.T[3] = this.mt + .42; } } else { this.grounded = false; this.airT = (this.airT || 0) + dt; }
     this.after(dt);
@@ -165,8 +167,13 @@ export class Fighter {
     if (this.fade > 0) { this.fade = Math.max(0, this.fade - dt * this.fadeS); const k = this.fade * this.fade * (3 - 2 * this.fade); for (let i = 0; i < N; i++) P[i] += (this.fromP[i] - P[i]) * k; }
     this.dyaw += angDiff(this.dyaw, this.yaw) * Math.min(1, dt * 24); B.pose(P, this.pos, this.dyaw, dt);
   }
+  // First person: arms and weapon move up in front of the eyes and follow the look up and down.
+  eyes() {
+    const J = this.body.J, c = G.cam, s = Math.sin(c.yaw), k = Math.cos(c.yaw), q = fq.setFromAxisAngle(a.set(k, 0, -s), clamp(c.pitch, -1, 1) * .85), ex = this.pos.x + s * BACK, ey = c.y || this.pos.y + 2, ez = this.pos.z + k * BACK;
+    for (let i = 3; i < 9; i++) { b.set(J[i].x - ex + s * FP[0], J[i].y - ey + FP[1], J[i].z - ez + k * FP[0]).applyQuaternion(q); J[i].set(b.x + ex, b.y + ey, b.z + ez); } this.body.bladeR.applyQuaternion(q); this.body.bladeL.applyQuaternion(q);
+  }
   draw(dt) {
-    const B = this.body, J = B.J, t = G.time; if (!B.rag && !this.dead) this.stepAnim(this.hs > 0 ? dt * .05 : dt); B.boxes(dt);
+    const B = this.body, J = B.J, t = G.time; if (!B.rag && !this.dead) this.stepAnim(this.hs > 0 ? dt * .05 : dt); const fp = this === G.me && G.cam.fp > .5 && !B.rag; if (fp) this.eyes(); B.boxes(dt);
     // weapons sit in the hands
     const put = (g, hand, el, dir) => { Y.copy(dir); Z.subVectors(J[hand], J[el]).normalize(); X.crossVectors(Y, Z); if (X.lengthSq() < .02) X.set(Y.z, 0, -Y.x); X.normalize(); Z.crossVectors(X, Y); m4.makeBasis(X, Y, Z); g.quaternion.setFromRotationMatrix(m4); g.position.copy(J[hand]); };
     const vis = !this.gone; for (const g of this.wm) g.visible = vis;
@@ -180,10 +187,10 @@ export class Fighter {
     }
     if (this.W.fx === 'burn' && Math.random() < .35 && vis) { if (this.W.fist) { G.fx.fire(J[8], 1, .35); G.fx.fire(J[5], 1, .35); } else G.fx.fire(a.copy(J[8]).addScaledVector(B.bladeR, rand(.2, 1.2)), 1, .35); }
     if (this.W.fx === 'chain' && Math.random() < .06 && vis) { this.weaponTip(a); b.copy(J[8]).lerp(a, .5); G.fx.bolt(b, a, this.W.col, .02, .12); }
-    if (this.od && Math.random() < .7) { this.mid(a); G.fx.magic(a, 1, 0xffa030, .7, 3, .05); if (Math.random() < .3) G.fx.ghost(this, 0xff9030, .22); }
+    if (this.od && Math.random() < (fp ? .12 : .7)) { this.mid(a); G.fx.magic(a, 1, 0xffa030, .7, 3, .05); if (Math.random() < .3) G.fx.ghost(this, 0xff9030, .22); }
     const g = this.glow, set = (h, k) => { X.set((h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255); g[0] = X.x * X.x; g[1] = X.y * X.y; g[2] = X.z * X.z; g[3] = k; };
     if (this.holding && this.charge > 0) set(this.W.col, .5 + this.charge * 1.6); else if (this.od) set(0xff9020, 1.5 + Math.sin(t * 14) * .3); else if (this.cryT > t) set(0xff4030, 1); else if (this.inv > t && this.st !== 'dodge') set(0xcfe8ff, .4); else if (this.has('stone')) set(0xc9b48a, .5); else g[3] *= .85;
-    const i = G.drawn++; this.slot = i; if (i < MAXF) B.write(G.bodies, i * PER, this.col, this.dark, g, this.flash, this.gone ? 0 : this.dissolve ? 1 - this.dissolve : 1);
+    const i = G.drawn++; this.slot = i; if (i < MAXF) B.write(G.bodies, i * PER, this.col, this.dark, g, this.flash, this.gone ? 0 : this.dissolve ? 1 - this.dissolve : 1, fp ? HIDE : null);
     if (this.tagHp !== Math.round(this.hp)) this.drawTag(); this.tag.position.set(J[2].x, J[2].y + .62, J[2].z); const d = this.tag.position.distanceTo(G.render.camera.position); this.tag.visible = this !== G.me && !this.dead && d < 34 && d > 1.5; const k = clamp(d / 9, .8, 1.7); this.tag.scale.set(1.9 * k, .535 * k, 1);
   }
 }

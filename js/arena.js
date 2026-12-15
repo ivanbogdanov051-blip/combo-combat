@@ -49,20 +49,20 @@ function stone(mode, color, o = {}) {
       float hs(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       #if ${mode} == 0
       vec2 slab(vec2 p){ float r=length(p),w=1.7,k=floor(r/w),f=r/w-k,n=max(5.,floor(6.2832*(k+.5)*w/2.3)),a=atan(p.y,p.x)/6.2832+.5+fract(k*.377),s=a*n,g=fract(s),l=6.2832*r/n; return vec2(min(min(f,1.-f)*w,min(g,1.-g)*l),hs(vec2(k,mod(floor(s),n)))); }
-      float hgt(vec2 p){ vec2 s=slab(p); vec4 t=texture2D(uN,p*.21+s.y); return smoothstep(.0,.07,s.x)*.07+t.r*.055+t.b*.008-(1.-smoothstep(.0,.35,t.a))*.03*step(.55,s.y); }
+      float hgt(vec2 p){ vec2 s=slab(p); vec4 t=texture2D(uN,p*.21+s.y); return smoothstep(-.01,.13,s.x)*.06+t.r*.06+t.b*.005-(1.-smoothstep(.0,.6,t.a))*.016*step(.6,s.y); }
       #else
       vec2 uvw(){ vec3 n=abs(vWN); if(n.y>.65) return vW.xz; ${mode === 1 ? 'return vec2(atan(vW.z,vW.x)*32.,vW.y);' : 'return n.x>n.z?vW.zy:vW.xy;'} }
       vec2 slab(vec2 p){ ${mode === 1 ? 'float k=floor(p.y/.85),x=p.x/1.9+k*.5; vec2 f=vec2(fract(x),fract(p.y/.85)); return vec2(min(min(f.x,1.-f.x)*1.9,min(f.y,1.-f.y)*.85),hs(vec2(floor(x),k)));' : 'float k=floor(vW.y/1.5); float f=fract(vW.y/1.5); return vec2(abs(vWN.y)>.65?1.:min(f,1.-f)*1.5,hs(vec2(k,floor(vW.x*.05)+floor(vW.z*.05))));'} }
-      float hgt(vec2 p){ vec2 s=slab(p); vec4 t=texture2D(uN,p*.23+s.y); return smoothstep(.0,.08,s.x)*.07+t.r*.07+t.b*.01-(1.-smoothstep(.0,.3,t.a))*.03*step(.5,s.y); }
+      float hgt(vec2 p){ vec2 s=slab(p); vec4 t=texture2D(uN,p*.23+s.y); return smoothstep(-.01,.14,s.x)*.07+t.r*.075+t.b*.006-(1.-smoothstep(.0,.6,t.a))*.016*step(.6,s.y); }
       #endif
       float wet=0.,gl=0.; vec2 grd; vec3 pT,pB;`)
       .replace('#include <map_fragment>', `
       vec2 P=${mode === 0 ? 'vW.xz' : 'uvw()'}; vec2 sl=slab(P); vec4 tx=texture2D(uN,P*.21+sl.y), t2=texture2D(uN,P*.037); float e=.035, h0=hgt(P); grd=vec2(hgt(P+vec2(e,0.))-h0,hgt(P+vec2(0.,e))-h0)/e;
-      float far=smoothstep(45.,8.,length(vViewPosition)); grd*=.35+.65*far; float joint=smoothstep(.0,.06,sl.x), crack=1.-smoothstep(.0,.3,tx.a); crack*=step(.55,sl.y);
-      vec3 c0=diffuseColor.rgb*(.62+sl.y*.34)*(.62+tx.r*.75)*(.8+t2.g*.45); c0=mix(c0,c0*vec3(1.16,1.,.82),smoothstep(.45,.65,t2.r)); c0*=mix(.3,1.,joint)*(1.-crack*.5);
+      float far=smoothstep(45.,8.,length(vViewPosition)); grd*=(.3+.7*far)*.85; vec2 fw2=fwidth(P); float fw=max(fw2.x,fw2.y), joint=smoothstep(-.015-fw,.085+fw,sl.x), crack=(1.-smoothstep(.0,.55,tx.a))*step(.6,sl.y); joint=mix(joint,.9,smoothstep(.04,.25,fw));
+      vec3 c0=diffuseColor.rgb*(.62+sl.y*.34)*(.62+tx.r*.75)*(.8+t2.g*.45); c0=mix(c0,c0*vec3(1.16,1.,.82),smoothstep(.45,.65,t2.r)); c0*=mix(.42,1.,joint)*(1.-crack*.26);
       ${mode === 0 ? `wet=smoothstep(.5,.6,texture2D(uN,vW.xz*.026+.31).r+(1.-joint)*.07)*step(.5,vWN.y); c0*=mix(1.,.5,wet); grd*=1.-wet*.93; grd+=wet*(vec2(texture2D(uN,vW.xz*.4+uTime*.03).r,texture2D(uN,vW.zx*.4-uTime*.027).g)-.5)*.02;
       float r=length(vW.xz), an=atan(vW.z,vW.x), wd=fwidth(r); float ln=min(abs(r-13.2),abs(r-6.1)); float sp=abs(fract(an/6.2832*8.)-.5)/8.*6.2832*r; if(r>13.2&&r<21.) ln=min(ln,sp); ln=min(ln,abs(r-21.));
-      float tri=abs(fract(an/6.2832*24.)-.5)*2.; if(r>6.1&&r<7.2) ln=min(ln,abs((r-6.1)-tri*1.1)*.6); gl=smoothstep(.055+wd,.02,ln); c0*=1.-gl*.6; c0*=.75+.25*smoothstep(33.,28.,r);` : 'c0*=.45+.55*smoothstep(-.2,2.4,vW.y+t2.g); c0=mix(c0,c0*vec3(.55,.75,.5),smoothstep(.55,.7,t2.r)*smoothstep(3.,.0,vW.y)*.7);'}
+      float tri=abs(fract(an/6.2832*24.)-.5)*2.; if(r>6.1&&r<7.2) ln=min(ln,abs((r-6.1)-tri*1.1)*.6); wd=min(wd,.3); gl=smoothstep(.07+wd*1.5,.0,ln)+exp(-ln*5.)*.16; c0*=1.-min(gl,1.)*.5; c0*=.75+.25*smoothstep(33.,28.,r);` : 'c0*=.45+.55*smoothstep(-.2,2.4,vW.y+t2.g); c0=mix(c0,c0*vec3(.55,.75,.5),smoothstep(.55,.7,t2.r)*smoothstep(3.,.0,vW.y)*.7);'}
       diffuseColor.rgb=c0;`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor=${mode === 0 ? 'mix(.62+tx.g*.3,.12,wet)' : '.7+tx.g*.25'};`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -78,36 +78,37 @@ function stone(mode, color, o = {}) {
 const place = (g, x, y, z, ry = 0, rx = 0, rz = 0) => g.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1)));
 const flat = g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.computeVertexNormals(); return g; };
 const round = g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); return g; };
+const slabs = (x, y, z, r = .07) => { const g = new THREE.RoundedBoxGeometry(x, y, z, 1, Math.min(r, x * .3, y * .3, z * .3)); g.deleteAttribute('uv'); return g; };      // a block with worn edges
 const add = (geos, mat, cast = true, recv = true) => { const m = new THREE.Mesh(THREE.mergeGeometries(geos), mat); m.castShadow = cast; m.receiveShadow = recv; m.matrixAutoUpdate = false; G.render.scene.add(m); return m; };
 
 A.build = () => {
   const sc = G.render.scene, rnd = rng(21), rr = (a, b) => a + rnd() * (b - a); U.uN.value = noiseTexture();
   sc.fog = new THREE.FogExp2(0x1d2531, .0115);
   // floor in one piece, steps included
-  const H = TOP / 3, pts = [[0, TOP], [R1, TOP], [R1, TOP - H], [R1 + .9, TOP - H], [R1 + .9, TOP - 2 * H], [R1 + 1.8, TOP - 2 * H], [R1 + 1.8, 0], [ARENA + .4, 0]].reverse().map(p => new THREE.Vector2(...p));
+  const H = TOP / 3, E = .05, step = (r, y) => [[r - E, y], [r - E * .3, y - E * .3], [r, y - E]], pts = [[0, TOP], ...step(R1, TOP), [R1, TOP - H], ...step(R1 + .9, TOP - H), [R1 + .9, TOP - 2 * H], ...step(R1 + 1.8, TOP - 2 * H), [R1 + 1.8, 0], [ARENA + .4, 0]].reverse().map(p => new THREE.Vector2(...p));
   const floor = add([flat(new THREE.LatheGeometry(pts, 128))], stone(0, 0x7f8792, { envMapIntensity: 1.15 }), false); floor.name = 'floor';
   // pillars: whole, broken and lying
-  const dark = stone(2, 0x8b8f98), P = [], tall = [], rings = (x, z, h, r) => { P.push(place(flat(new THREE.BoxGeometry(r * 2.7, .5, r * 2.7)), x, .25, z, rnd() * 3)); P.push(place(round(new THREE.CylinderGeometry(r * .94, r, h, 22, 1)), x, h / 2, z)); P.push(place(round(new THREE.TorusGeometry(r * 1.04, .12, 6, 22)), x, .62, z, 0, Math.PI / 2)); };
+  const dark = stone(2, 0x8b8f98), P = [], tall = [], rings = (x, z, h, r) => { P.push(place(slabs(r * 2.7, .5, r * 2.7), x, .25, z, rnd() * 3)); P.push(place(round(new THREE.CylinderGeometry(r * .94, r, h, 22, 1)), x, h / 2, z)); P.push(place(round(new THREE.TorusGeometry(r * 1.04, .12, 6, 22)), x, .62, z, 0, Math.PI / 2)); };
   for (let i = 0; i < 8; i++) {
     const a = (i + .5) / 8 * Math.PI * 2, x = Math.sin(a) * 18.6, z = Math.cos(a) * 18.6, r = 1.05;
     if (i % 2) { const h = [1.9, 2.5, 1.5, 2.2][i >> 1]; rings(x, z, h - .1, r); P.push(place(flat(new THREE.CylinderGeometry(r * .5, r * .93, .3, 9)), x, h, z, rnd() * 3, .08)); A.cols.push({ x, z, r: r + .12, h }); for (let k = 0; k < 5; k++) { const s = rr(.16, .42), b = rnd() * 7, d = rr(1.6, 2.7); P.push(place(flat(new THREE.DodecahedronGeometry(s, 0)), x + Math.sin(b) * d, s * .45, z + Math.cos(b) * d, rnd() * 6, rnd() * 6)); } }
-    else { rings(x, z, 10, r); P.push(place(flat(new THREE.CylinderGeometry(1.75, 1.02, .7, 8)), x, 10.2, z), place(flat(new THREE.BoxGeometry(3.3, .6, 3.3)), x, 10.85, z, a)); A.cols.push({ x, z, r: r + .08, h: 99 }); tall.push([x, z, a]); }
+    else { rings(x, z, 10, r); P.push(place(flat(new THREE.CylinderGeometry(1.75, 1.02, .7, 8)), x, 10.2, z), place(slabs(3.3, .6, 3.3), x, 10.85, z, a)); A.cols.push({ x, z, r: r + .08, h: 99 }); tall.push([x, z, a]); }
   }
   add(P, dark);
   // ring on top of the tall pillars, broken in two places
-  const T = []; for (const [i, j] of [[0, 1], [2, 3]]) { const a0 = tall[i][2], a1 = tall[j][2]; for (let k = 0; k < 9; k++) { const a = lerp(a0, a1, (k + .5) / 9); if (i && k > 5) break; T.push(place(flat(new THREE.BoxGeometry(3.3, 1.15, 2.1)), Math.sin(a) * 18.6, 11.7 + rnd() * .05, Math.cos(a) * 18.6, a)); } } add(T, dark);
+  const T = []; for (const [i, j] of [[0, 1], [2, 3]]) { const a0 = tall[i][2], a1 = tall[j][2]; for (let k = 0; k < 9; k++) { const a = lerp(a0, a1, (k + .5) / 9); if (i && k > 5) break; T.push(place(slabs(3.3, 1.15, 2.1), Math.sin(a) * 18.6, 11.7 + rnd() * .05, Math.cos(a) * 18.6, a)); } } add(T, dark);
   // wall, parapet and stands
   const W = [round(new THREE.CylinderGeometry(ARENA + .3, ARENA + .3, WALL, 96, 1, true).scale(-1, 1, 1).translate(0, WALL / 2, 0))]; W[0].computeVertexNormals();
-  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; if (i % 3) W.push(place(flat(new THREE.BoxGeometry(2.6, .7, .8)), Math.sin(a) * (ARENA + .55), WALL + .2, Math.cos(a) * (ARENA + .55), a)); else W.push(place(flat(new THREE.BoxGeometry(1.1, WALL + 1.5, .9)), Math.sin(a) * (ARENA + .35), (WALL + 1.5) / 2, Math.cos(a) * (ARENA + .35), a)); }
+  for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2; if (i % 3) W.push(place(slabs(2.6, .7, .8), Math.sin(a) * (ARENA + .55), WALL + .2, Math.cos(a) * (ARENA + .55), a)); else W.push(place(slabs(1.1, WALL + 1.5, .9), Math.sin(a) * (ARENA + .35), (WALL + 1.5) / 2, Math.cos(a) * (ARENA + .35), a)); }
   const rows = 6, tier = [[ARENA + .3, WALL]]; for (let i = 0; i < rows; i++) { const r = ARENA + 2.4 + i * 1.9, y = WALL + i * 1.15; tier.push([r, y], [r, y + 1.15]); } tier.push([ARENA + 2.4 + rows * 1.9 + 2, WALL + rows * 1.15]);
   W.push(flat(new THREE.LatheGeometry(tier.map(p => new THREE.Vector2(...p)).reverse(), 72))); add(W, stone(1, 0x757c88), false);
   // arches around the top, partly collapsed
   const C = [], n = 36, rad = ARENA + 2.4 + rows * 1.9 + 1.4, base = WALL + rows * 1.15;
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2, b = (i + .5) / n * Math.PI * 2, gone = Math.sin(a * 2 + 1) + Math.sin(a * 5) * .6; const h = gone > 1 ? rr(1.5, 4) : 7.5;
-    C.push(place(flat(new THREE.BoxGeometry(2, h, 2)), Math.sin(a) * rad, base + h / 2, Math.cos(a) * rad, a)); if (gone > 1) continue;
-    const w = 2 * Math.PI * rad / n; C.push(place(flat(new THREE.BoxGeometry(w + .6, 1.5, 2.2)), Math.sin(b) * rad, base + 8.1, Math.cos(b) * rad, b)); C.push(place(flat(new THREE.BoxGeometry(w * .34, 1.2, 1.7)), Math.sin(a) * rad, base + 6.9, Math.cos(a) * rad, a));
-    if (gone < .1) { C.push(place(flat(new THREE.BoxGeometry(1.7, 5, 1.7)), Math.sin(a) * rad, base + 11.3, Math.cos(a) * rad, a), place(flat(new THREE.BoxGeometry(w + .4, 1.3, 2.1)), Math.sin(b) * rad, base + 14.4, Math.cos(b) * rad, b)); }
+    C.push(place(slabs(2, h, 2), Math.sin(a) * rad, base + h / 2, Math.cos(a) * rad, a)); if (gone > 1) continue;
+    const w = 2 * Math.PI * rad / n; C.push(place(slabs(w + .6, 1.5, 2.2), Math.sin(b) * rad, base + 8.1, Math.cos(b) * rad, b)); C.push(place(slabs(w * .34, 1.2, 1.7), Math.sin(a) * rad, base + 6.9, Math.cos(a) * rad, a));
+    if (gone < .1) { C.push(place(slabs(1.7, 5, 1.7), Math.sin(a) * rad, base + 11.3, Math.cos(a) * rad, a), place(slabs(w + .4, 1.3, 2.1), Math.sin(b) * rad, base + 14.4, Math.cos(b) * rad, b)); }
   }
   add(C, dark, false);
   // giant swords rammed into the stands
@@ -132,6 +133,8 @@ A.build = () => {
   const pm = new THREE.PMREMGenerator(G.render.r), cam = V(0, 2.2, 0); const rt = pm.fromScene(sc, .02, .1, 200, { position: cam }); sc.environment = rt.texture; sc.environmentIntensity = .85; pm.dispose();
 };
 
+// Soft shadow edges: the radius also carries the number of the frame (in its fraction), so the grain changes and blends away.
+THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replace('vec2 radius = shadowRadius * texelSize;', 'vec2 radius = floor(shadowRadius) * texelSize;').replace('interleavedGradientNoise( gl_FragCoord.xy )', 'interleavedGradientNoise( gl_FragCoord.xy + fract(shadowRadius) * 357.6 )');
 // The eight braziers stand evenly in a circle, so every pixel only looks at the two nearest ones. That makes all of them
 // together as cheap as two lamps. The ambient light is nearly black and only carries the flicker of the flames.
 THREE.ShaderChunk.lights_fragment_begin += `
@@ -148,8 +151,8 @@ THREE.ShaderChunk.lights_fragment_begin += `
 #endif
 `;
 function lights(sc) {
-  const s = A.sun = new THREE.DirectionalLight(0xa8c0f2, 2.7); s.castShadow = true; const c = s.shadow.camera; c.left = c.bottom = -21; c.right = c.top = 21; c.near = 1; c.far = 90; s.shadow.bias = -.0004; s.shadow.normalBias = .035; s.shadow.radius = 2.5; sc.add(s, s.target);
-  sc.add(new THREE.HemisphereLight(0x6c83ad, 0x4a3426, 1.25)); sc.add(A.flick = new THREE.AmbientLight(0xffffff, .001));
+  const s = A.sun = new THREE.DirectionalLight(0xbccdf0, 2.8); s.castShadow = true; const c = s.shadow.camera; c.left = c.bottom = -21; c.right = c.top = 21; c.near = 1; c.far = 90; s.shadow.bias = -.0004; s.shadow.normalBias = .035; s.shadow.radius = 4; sc.add(s, s.target);
+  sc.add(new THREE.HemisphereLight(0x7d8dab, 0x54402f, 1.35)); sc.add(A.flick = new THREE.AmbientLight(0xffffff, .001));
 }
 A.applyLevel = () => {
   const L = G.render.L; if (!A.sun) return; if (A.sun.shadow.mapSize.x !== L.shadow) { A.sun.shadow.mapSize.set(L.shadow, L.shadow); A.sun.shadow.map?.dispose(); A.sun.shadow.map = null; }
@@ -210,6 +213,6 @@ A.smash = (p, r, by) => {
 A.frame = dt => {
   const t = U.uTime.value = G.time; A.pulse *= Math.exp(-dt * 2.4); A.cheer *= Math.exp(-dt * .7); U.uPulse.value = A.pulse; U.uCheer.value = Math.min(1, A.cheer);
   const fl = i => .85 + Math.sin(t * 11 + i * 3) * .07 + Math.sin(t * 23 + i * 7) * .06 + Math.sin(t * 5 + i) * .07; A.flick.color.setRGB(fl(0), fl(1), fl(2), THREE.LinearSRGBColorSpace);
-  const f = G.focus, s = A.sun, k = 42 / s.shadow.mapSize.x; if (f) { const x = Math.round(f.x / k) * k, z = Math.round(f.z / k) * k; s.target.position.set(x, 0, z); s.position.set(x, 0, z).addScaledVector(MOON, 45); }
+  A.sun.shadow.radius = 4 + (G.render.n % 64) / 64; const f = G.focus, s = A.sun, k = 42 / s.shadow.mapSize.x; if (f) { const x = Math.round(f.x / k) * k, z = Math.round(f.z / k) * k; s.target.position.set(x, 0, z); s.position.set(x, 0, z).addScaledVector(MOON, 45); }
 };
 A.thrill = n => { A.cheer = Math.min(1, A.cheer + n); A.pulse = Math.min(1, A.pulse + n); };

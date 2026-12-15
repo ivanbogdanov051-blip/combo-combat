@@ -14,7 +14,7 @@ function blade(len, y0, w, th, bend = () => 0, n = 14) {
 const taper = (w, tip = .86) => t => t < tip ? w * (1 - t * .25) : w * (1 - tip * .25) * Math.max(0, 1 - (t - tip) / (1 - tip));
 
 const M = {
-  steel: new THREE.MeshStandardMaterial({ color: 0xc9d3de, metalness: 1, roughness: .2, side: THREE.DoubleSide }), dark: new THREE.MeshStandardMaterial({ color: 0x24262b, metalness: .5, roughness: .55, side: THREE.DoubleSide }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xdde5ee, metalness: .95, roughness: .26, envMapIntensity: 2.2, side: THREE.DoubleSide }), dark: new THREE.MeshStandardMaterial({ color: 0x24262b, metalness: .5, roughness: .55, side: THREE.DoubleSide }),
   gold: new THREE.MeshStandardMaterial({ color: 0xc99745, metalness: 1, roughness: .32 }), grip: new THREE.MeshStandardMaterial({ color: 0x4a2c1e, roughness: .9 }),
 };
 const glow = (c, k = 2.2) => new THREE.MeshStandardMaterial({ color: 0x111111, emissive: c, emissiveIntensity: k, roughness: .4 });

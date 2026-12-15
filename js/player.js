@@ -1,13 +1,19 @@
 // Keyboard, mouse and touch, and the camera that follows you.
+import * as THREE from '../lib/three.js';
 import { G, V, clamp, lerp, angDiff, $, rand } from './core.js';
 
-const P = G.player = { joy: null }, held = {}, latch = {}, a = V(), look = V(0, 2, 0), cam = G.cam = { yaw: 0, pitch: .2, dist: 5.4, d: 5.4 };
+const P = G.player = { joy: null }, held = {}, latch = {}, a = V(), look = V(0, 2, 0), cam = G.cam = { yaw: 0, pitch: .16, dist: 3.5, d: 3.5, fp: 0, y: 0, side: 0 };
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyJ: 'L', KeyK: 'H', KeyL: 'K', KeyE: 'K', KeyF: 'block', KeyQ: 'block', KeyR: 'od', KeyI: 'block' };
 const MOUSE = { 0: 'L', 2: 'H', 1: 'lock', 3: 'block', 4: 'block' };
 const press = (k, on) => { if (on) { held[k] = true; latch[k] = true; } else held[k] = false; }; P.press = press;
-P.reset = () => { for (const k in held) held[k] = false; for (const k in latch) latch[k] = false; P.joy = null; };
+P.reset = () => { for (const k in held) held[k] = false; for (const k in latch) latch[k] = false; P.dropTouch?.(); P.joy = null; };
 P.ability = i => { if (G.me) { G.me.inp.ab = i; P.abT = G.time; } };
 P.lock = () => { if (!G.me || G.me.dead) return; if (G.lock) { G.lock = null; } else { G.lock = G.combat.target(G.me, 22); if (!G.lock) G.ui.toast('Nobody in sight to lock on to'); } G.ui.lockBtn?.(); };
+// Third person over the shoulder, or first person through the eyes of the fighter.
+P.view = v => { const s = G.save.set; s.view = v || (s.view === 'first' ? 'third' : 'first'); if (s.view === 'third') cam.pitch = clamp(cam.pitch, -.35, 1.1); G.store(); G.ui.viewBtn(); };
+const lim = p => G.save.set.view === 'first' ? clamp(p, -1.15, 1.2) : clamp(p, -.35, 1.1);
+// where the body should look while it is free to move: along the camera in a fight, otherwise where it runs to
+P.facing = f => { if (f !== G.me || !G.playing) return null; if (G.save.set.view === 'first') return cam.yaw; if (G.lock) return Math.atan2(G.lock.pos.x - f.pos.x, G.lock.pos.z - f.pos.z); let d = 1e9; for (const q of G.fighters.values()) if (q !== f && !q.dead) d = Math.min(d, q.pos.distanceTo(f.pos)); P.near = d < (P.near ? 12 : 9); return P.near ? cam.yaw : null; };
 const locked = () => document.pointerLockElement === $('view'), typing = () => /INPUT|SELECT/.test(document.activeElement?.tagName);
 P.grab = () => { if (!G.mobile && G.playing && !G.ui.open) { try { $('view').requestPointerLock()?.catch?.(() => {}); } catch { /* needs a click */ } } };
 
@@ -16,28 +22,46 @@ P.bind = () => {
   addEventListener('keydown', e => {
     if (typing()) return; if (!G.playing) { if (e.code === 'Enter' && !G.ui.open) G.game.play(); return; } if (e.code === 'Tab' || e.code === 'Space') e.preventDefault(); if (e.repeat) return;
     if (e.code === 'KeyB' || e.code === 'KeyN') return G.ui.toggle('shop'); if (e.code === 'Escape' || e.code === 'KeyP') { if (G.ui.open) { G.ui.close(); P.grab(); } else G.ui.toggle('menu'); return; } if (G.ui.open && !e.code.startsWith('Key')) return;
-    if (/^Digit[123]$/.test(e.code)) P.ability(+e.code[5] - 1); else if (e.code === 'KeyC') P.lock(); else if (e.code === 'KeyT') G.game.taunt(G.me, true); else if (e.code === 'Tab') $('board').classList.add('big'); else if (KEYS[e.code]) press(KEYS[e.code], true);
+    if (/^Digit[123]$/.test(e.code)) P.ability(+e.code[5] - 1); else if (e.code === 'KeyC') P.lock(); else if (e.code === 'KeyV') P.view(); else if (e.code === 'KeyT') G.game.taunt(G.me, true); else if (e.code === 'Tab') $('board').classList.add('big'); else if (KEYS[e.code]) press(KEYS[e.code], true);
   });
   addEventListener('keyup', e => { if (KEYS[e.code]) press(KEYS[e.code], false); if (e.code === 'Tab') $('board').classList.remove('big'); });
   addEventListener('blur', P.reset); c.addEventListener('contextmenu', e => e.preventDefault());
   c.addEventListener('mousedown', e => { if (G.mobile || !G.playing) return; if (G.ui.open) { G.ui.close(); P.grab(); return; } if (!locked()) { P.grab(); if (document.pointerLockElement !== undefined && !P.noLock) return; } e.preventDefault(); const k = MOUSE[e.button]; k === 'lock' ? P.lock() : k && press(k, true); });
   addEventListener('mouseup', e => { const k = MOUSE[e.button]; if (k && k !== 'lock') press(k, false); });
-  addEventListener('mousemove', e => { if (!locked()) return; const s = .0023 * G.save.set.sens; cam.yaw -= clamp(e.movementX, -250, 250) * s; cam.pitch = clamp(cam.pitch + clamp(e.movementY, -250, 250) * s, -.35, 1.1); P.lookT = G.time; });
+  addEventListener('mousemove', e => { if (!locked()) return; const s = .0023 * G.save.set.sens; cam.yaw -= clamp(e.movementX, -250, 250) * s; cam.pitch = lim(cam.pitch + clamp(e.movementY, -250, 250) * s); P.lookT = G.time; });
   document.addEventListener('pointerlockchange', () => { if (!locked()) { P.reset(); if (G.playing && !G.ui.open && !G.mobile && document.hasFocus()) G.ui.toggle('menu'); } }); document.addEventListener('pointerlockerror', () => { P.noLock = true; });
-  addEventListener('wheel', e => { if (G.playing && !G.ui.open) cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * .5, 3.6, 8.5); }, { passive: true });
+  addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); return; } if (G.playing && !G.ui.open) cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * .4, 2.4, 7); }, { passive: false });
   touch(c);
 };
 
-// ---------- touch: the stick appears under the left thumb, drag anywhere on the right to look around ----------
+// ---------- touch ----------
+// The stick appears under the left thumb. On the right, a touch goes to the nearest button if it lands on or just beside one,
+// so a thumb that is a little off still hits. Everywhere else, and when you slide away from a button, the finger turns the camera.
 function touch(c) {
-  const stick = $('stick'), nub = $('nub'); let lookId = null, lx = 0, ly = 0;
-  c.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || !G.playing) return; e.preventDefault(); if (G.ui.open) { G.ui.close(); return; } if (e.clientX < innerWidth * .45 && !P.joy) { P.joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px'; stick.classList.add('on'); nub.style.transform = ''; } else if (lookId === null) { lookId = e.pointerId; lx = e.clientX; ly = e.clientY; } });
+  const stick = $('stick'), nub = $('nub'), btns = [...document.querySelectorAll('[data-k]')], fingers = new Map();
+  const find = (x, y) => { let best = null, bd = 1e9; for (const b of btns) { const r = b.getBoundingClientRect(); if (!r.width) continue; const d = Math.hypot(x - r.x - r.width / 2, y - r.y - r.height / 2) - r.width / 2; if (d < 16 && d < bd) { bd = d; best = b; } } return best; };
+  const drop = id => { const f = fingers.get(id); if (!f) return; fingers.delete(id); if (f.b) { f.b.classList.remove('dn'); if (f.b.dataset.k !== 'lock') press(f.b.dataset.k, false); } };
+  P.dropTouch = () => { for (const id of [...fingers.keys()]) drop(id); stick.classList.remove('on'); P.joy = null; };
+  c.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' || !G.playing) return; e.preventDefault(); if (document.activeElement !== document.body) document.activeElement?.blur?.(); if (G.ui.open) { G.ui.close(); return; }
+    const b = find(e.clientX, e.clientY); if (b) { const k = b.dataset.k; b.classList.add('dn'); fingers.set(e.pointerId, { b, x: e.clientX, y: e.clientY, far: false }); k === 'lock' ? P.lock() : press(k, true); return; }
+    if (e.clientX < innerWidth * .45 && !P.joy) { P.joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px'; stick.classList.add('on'); nub.style.transform = ''; } else fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, far: true });
+  });
   addEventListener('pointermove', e => {
-    if (P.joy?.id === e.pointerId) { let x = e.clientX - P.joy.x, y = e.clientY - P.joy.y; const l = Math.hypot(x, y), m = 46; if (l > m) { if (l > m * 1.7) { P.joy.x += x * (1 - m * 1.7 / l); P.joy.y += y * (1 - m * 1.7 / l); stick.style.left = P.joy.x + 'px'; stick.style.top = P.joy.y + 'px'; } x *= m / l; y *= m / l; } P.joy.dx = x / m; P.joy.dy = y / m; nub.style.transform = `translate(${x}px,${y}px)`; }
-    else if (lookId === e.pointerId) { const s = .0062 * G.save.set.sens; cam.yaw -= (e.clientX - lx) * s; cam.pitch = clamp(cam.pitch + (e.clientY - ly) * s * .8, -.35, 1.1); lx = e.clientX; ly = e.clientY; P.lookT = G.time; }
+    if (P.joy?.id === e.pointerId) { let x = e.clientX - P.joy.x, y = e.clientY - P.joy.y; const l = Math.hypot(x, y), m = 46; if (l > m) { if (l > m * 1.7) { P.joy.x += x * (1 - m * 1.7 / l); P.joy.y += y * (1 - m * 1.7 / l); stick.style.left = P.joy.x + 'px'; stick.style.top = P.joy.y + 'px'; } x *= m / l; y *= m / l; } P.joy.dx = x / m; P.joy.dy = y / m; nub.style.transform = `translate(${x}px,${y}px)`; return; }
+    const f = fingers.get(e.pointerId); if (!f) return; if (!f.far) { if (Math.hypot(e.clientX - f.x, e.clientY - f.y) < 22) return; f.far = true; f.x = e.clientX; f.y = e.clientY; } const s = .0062 * G.save.set.sens; cam.yaw -= (e.clientX - f.x) * s; cam.pitch = lim(cam.pitch + (e.clientY - f.y) * s * .8); f.x = e.clientX; f.y = e.clientY; P.lookT = G.time;
   }, { passive: true });
-  const up = e => { if (P.joy?.id === e.pointerId) { P.joy = null; stick.classList.remove('on'); } if (lookId === e.pointerId) lookId = null; }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
-  for (const b of document.querySelectorAll('[data-k]')) { const k = b.dataset.k, dn = e => { e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch { /* */ } b.classList.add('dn'); if (k === 'lock') P.lock(); else press(k, true); }, rl = () => { b.classList.remove('dn'); if (k !== 'lock') press(k, false); }; b.addEventListener('pointerdown', dn); b.addEventListener('pointerup', rl); b.addEventListener('pointercancel', rl); b.addEventListener('contextmenu', e => e.preventDefault()); }
+  const up = e => { if (P.joy?.id === e.pointerId) { P.joy = null; stick.classList.remove('on'); } drop(e.pointerId); }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  noZoom();
+}
+
+// Phones zoom into the page on a double tap, a pinch or a tap on a text field, and then the game is stuck. This stops all of it.
+function noZoom() {
+  const stop = e => { if (e.cancelable) e.preventDefault(); }, calm = { passive: false }, ui = t => t.closest?.('.panel,#title,#top,#abils,#od'); for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, stop, calm);
+  document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !G.playing || G.playing && !ui(e.target)) stop(e); }, calm); document.addEventListener('touchmove', e => { if (e.touches.length > 1 || G.playing && !e.target.closest?.('.panel')) stop(e); }, calm);
+  let last = 0; document.addEventListener('touchend', e => { const n = performance.now(), quick = n - last < 400; last = n; if (!quick || e.target.matches?.('input')) return; stop(e); if (ui(e.target)) e.target.closest('button')?.click(); }, calm);
+  // if the browser zoomed anyway, ask it to go back
+  const vv = window.visualViewport, meta = document.querySelector('meta[name=viewport]'), base = meta.content; let busy = 0; vv?.addEventListener('resize', () => { if (vv.scale > 1.02 && !document.activeElement?.matches('input') && performance.now() - busy > 600) { busy = performance.now(); meta.content = base.replace('maximum-scale=1', 'maximum-scale=1.001'); setTimeout(() => { meta.content = base; scrollTo(0, 0); G.render.resize(); }, 60); } });
 }
 
 P.input = () => {                                            // once per frame, before the fighters move
@@ -47,16 +71,27 @@ P.input = () => {                                            // once per frame, 
 P.after = () => { for (const k in latch) latch[k] = false; };
 
 // ---------- camera ----------
+const mid2 = V(), eye = V(), third = V(), q1 = new THREE.Quaternion(), ez = new THREE.Euler(0, 0, 0, 'YXZ');
 P.camera = dt => {
-  const c = G.render.camera, f = G.me; if (!G.playing || !f) { const t = G.time * .07; look.lerp(a.set(0, 1.6, 0), 1 - Math.exp(-dt * 2)); c.position.set(Math.sin(t) * 14.5, 4.6 + Math.sin(t * 1.7) * 1.2, Math.cos(t) * 14.5); c.lookAt(look); G.focus = look; return; }
-  if (G.lock && (G.lock.dead || G.lock.gone || !G.fighters.has(G.lock.id) || G.lock.pos.distanceTo(f.pos) > 26)) { G.lock = null; G.ui.lockBtn?.(); } const t = G.lock, calm = G.time - (P.lookT || 0);
+  const c = G.render.camera, f = G.me; if (!G.playing || !f) { const t = G.time * .07; look.lerp(a.set(0, 1.6, 0), 1 - Math.exp(-dt * 2)); c.position.set(Math.sin(t) * 14.5, 4.2 + Math.sin(t * 1.7) * 1.2, Math.cos(t) * 14.5); c.lookAt(look); G.focus = look; return; }
+  if (G.lock && (G.lock.dead || G.lock.gone || !G.fighters.has(G.lock.id) || G.lock.pos.distanceTo(f.pos) > 26)) { G.lock = null; G.ui.lockBtn?.(); } const t = G.lock, calm = G.time - (P.lookT || 0), first = G.save.set.view === 'first', foe = f.st === 'atk' && f.tgt && !f.tgt.dead ? f.tgt : null;
   if (f.dead && G.killer && !G.killer.dead && G.time - f.deadT > 1.2) { G.killer.mid(a); const y = Math.atan2(a.x - f.pos.x, a.z - f.pos.z); cam.yaw += angDiff(cam.yaw, y) * Math.min(1, dt * 1.5); }
-  else if (t) { const y = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z); if (t.pos.distanceTo(f.pos) > 1) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * 7)); cam.pitch = lerp(cam.pitch, .24, 1 - Math.exp(-dt * 2)); }
-  else if (G.mobile && calm > .5 && !f.dead) { const e = f.st === 'atk' && f.tgt && !f.tgt.dead ? Math.atan2(f.tgt.pos.x - f.pos.x, f.tgt.pos.z - f.pos.z) : P.joy && P.joy.dy < .6 ? cam.yaw - P.joy.dx * .8 : cam.yaw; cam.yaw += angDiff(cam.yaw, e) * (1 - Math.exp(-dt * (f.st === 'atk' ? 2.6 : 1.8))); }
-  f.mid(a); if (f.body.rag) a.y = Math.max(a.y, f.pos.y + .7); const near = f.st === 'atk' && f.tgt && !f.tgt.dead ? f.tgt : t; let extra = 0; if (near) { near.mid(V2); const d = V2.distanceTo(a); if (d < 9) { a.lerp(V2, .2); extra = d * .16; } } a.y += .42; const k = 1 - Math.exp(-dt * 11); look.x = lerp(look.x, a.x, k); look.z = lerp(look.z, a.z, k); look.y = lerp(look.y, a.y, 1 - Math.exp(-dt * 7));
-  if (look.distanceTo(a) > 7) look.copy(a); const aspect = innerWidth / innerHeight, want = (cam.dist + extra + (f.body.rag ? .8 : 0)) * (aspect < 1 ? 1.22 : 1), cp = Math.cos(cam.pitch), dx = -Math.sin(cam.yaw) * cp, dy = Math.sin(cam.pitch), dz = -Math.cos(cam.yaw) * cp; let d = want;
-  for (let s = .6; s <= want; s += .25) { const x = look.x + dx * s, y = look.y + dy * s, z = look.z + dz * s; if (Math.hypot(x, z) > 31.3 && y < 5 || G.arena.cols.some(q => y < q.h && Math.hypot(x - q.x, z - q.z) < q.r + .3) || y < G.arena.floor(x, z) + .3) { d = Math.max(1.4, s - .3); break; } }
-  cam.d = d < cam.d ? lerp(cam.d, d, 1 - Math.exp(-dt * 22)) : lerp(cam.d, d, 1 - Math.exp(-dt * 4)); c.position.set(look.x + dx * cam.d, Math.max(look.y + dy * cam.d, G.arena.floor(look.x + dx * cam.d, look.z + dz * cam.d) + .3), look.z + dz * cam.d); c.lookAt(look.x, look.y + .12, look.z); G.focus = f.pos;
-  G.render.fov = (aspect < 1 ? 72 : 63) + clamp((f.spd || 0) / 11) * 4 + (f.st === 'dodge' ? 5 : 0) - f.charge * 5;
+  else if (t) { const y = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z); if (t.pos.distanceTo(f.pos) > 1) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * 7)); cam.pitch = lerp(cam.pitch, first ? .12 : .2, 1 - Math.exp(-dt * 2)); }
+  else if (foe && (first || calm > .25)) { foe.mid(a); const y = Math.atan2(a.x - f.pos.x, a.z - f.pos.z), d = Math.hypot(a.x - f.pos.x, a.z - f.pos.z), k = first ? calm > .15 ? 9 : 3.5 : G.mobile ? 4 : 2.2; if (d > .6) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * k)); if (first) cam.pitch = lerp(cam.pitch, clamp(Math.atan2(f.pos.y + 2.05 - a.y - .35, Math.max(1.1, d)), -.75, .7), 1 - Math.exp(-dt * 5)); }
+  else if (G.mobile && calm > .5 && !f.dead && P.joy && P.joy.dy < .6) cam.yaw -= P.joy.dx * .8 * (1 - Math.exp(-dt * 1.8));
+  const aspect = innerWidth / innerHeight, tall = aspect < 1, want1 = first && !f.dead && !f.body.rag && !f.gone && f.body.blend < .55; cam.fp = clamp(cam.fp + (want1 ? dt * 5 : -dt * 4)); if (first && want1 && !cam.was1) cam.fp = Math.max(cam.fp, .02); cam.was1 = want1; const fp = cam.fp * cam.fp * (3 - 2 * cam.fp);
+  const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  // over the shoulder
+  if (fp < 1) {
+    f.mid(a); if (f.body.rag) a.y = Math.max(a.y, f.pos.y + .7); const near = foe || t; let extra = 0; if (near) { near.mid(mid2); const d = mid2.distanceTo(a); if (d < 9) { a.lerp(mid2, .13); extra = d * .12; } } a.y += .5; const k = 1 - Math.exp(-dt * 15); look.x = lerp(look.x, a.x, k); look.z = lerp(look.z, a.z, k); look.y = lerp(look.y, a.y, 1 - Math.exp(-dt * 9)); if (look.distanceTo(a) > 7) look.copy(a);
+    cam.side = lerp(cam.side, f.dead || f.body.rag ? 0 : tall ? .28 : .62, 1 - Math.exp(-dt * 5)); const px = look.x - cy * cam.side, pz = look.z + sy * cam.side, want = (cam.dist + extra + (f.body.rag || f.dead ? 1.6 : 0)) * (tall ? 1.3 : 1), dx = -sy * cp, dz = -cy * cp; let d = want;
+    for (let s = .4; s <= want; s += .2) { const x = px + dx * s, y = look.y + sp * s, z = pz + dz * s; if (Math.hypot(x, z) > 31.3 && y < 5 || G.arena.cols.some(q => y < q.h && Math.hypot(x - q.x, z - q.z) < q.r + .3) || y < G.arena.floor(x, z) + .25) { d = Math.max(1.1, s - .25); break; } }
+    cam.d = d < cam.d ? lerp(cam.d, d, 1 - Math.exp(-dt * 22)) : lerp(cam.d, d, 1 - Math.exp(-dt * 4)); third.set(px + dx * cam.d, look.y + sp * cam.d, pz + dz * cam.d); third.y = Math.max(third.y, G.arena.floor(third.x, third.z) + .25);
+  }
+  // through the eyes. The head gives a little of its own movement, so that steps and swings can be felt
+  if (fp > 0) {
+    const J = f.body.J[2], ox = clamp(J.x - f.pos.x, -.5, .5) * .3, oz = clamp(J.z - f.pos.z, -.5, .5) * .3, y = f.pos.y + 2.02 + clamp(J.y - f.pos.y - 2.02, -.5, .25) * .45; cam.y = !(Math.abs(cam.y - y) < 1.5) ? y : lerp(cam.y, y, 1 - Math.exp(-dt * 24)); eye.set(f.pos.x + ox - sy * .12, cam.y, f.pos.z + oz - cy * .12);
+  }
+  ez.set(-cam.pitch, cam.yaw + Math.PI, 0); q1.setFromEuler(ez); c.quaternion.copy(q1); if (fp <= 0) c.position.copy(third); else if (fp >= 1) c.position.copy(eye); else c.position.lerpVectors(third, eye, fp); G.focus = f.pos;
+  G.render.fov = lerp(tall ? 70 : 60, tall ? 84 : 74, fp) + clamp((f.spd || 0) / 11) * 4 + (f.st === 'dodge' ? 5 : 0) - f.charge * 5; document.body.classList.toggle('fp', fp > .5);
 };
-const V2 = V();

@@ -80,14 +80,14 @@ export class Body {
     c.set(0, 0, 1).applyQuaternion(Q[0]);
     for (const [s, k] of [[9, 7], [12, 9]]) { b.copy(J[s + 1]).addScaledVector(J[s], -.5).addScaledVector(J[s + 2], -.5).addScaledVector(c, .05); limb(k, J[s], J[s + 1], .2); limb(k + 1, J[s + 1], J[s + 2], .2); }
   }
-  write(mesh, o, color, dark, glow, flash, size = 1) {
+  write(mesh, o, color, dark, glow, flash, size = 1, hide = null) {
     const im = mesh.instanceMatrix.array, ic = mesh.instanceColor.array, ig = mesh.geometry.attributes.aGlow.array;
     for (let i = 0; i < PER; i++) {
       const k = o + i, D = i < 11 ? null : DECO[i - 11], part = D ? D[0] : i, sv = D ? D[1] : PARTS[i]; q.copy(this.wq[part]); a.copy(this.wp[part]);
       if (D) { if (i > 14 && !this.rag) q.multiply(q2.setFromAxisAngle(b.set(1, 0, 0), (i === 15 ? this.fpL : this.fpR) * .8)); a.add(b.copy(D[2]).applyQuaternion(this.wq[part])); }
       m.compose(a, q, b.copy(sv).multiplyScalar(size)); m.toArray(im, k * 16);
-      const cc = D ? D[3] || dark : color, w = k * 3, n = 1 + flash * 3; ic[w] = cc.r * n + flash * .6; ic[w + 1] = cc.g * n + flash * .6; ic[w + 2] = cc.b * n + flash * .6;
-      const g = k * 4; ig[g] = glow[0]; ig[g + 1] = glow[1]; ig[g + 2] = glow[2]; ig[g + 3] = glow[3];
+      const cc = D ? D[3] || dark : color, w = k * 3, n = 1 + flash * 1.3; ic[w] = cc.r * n + flash * .3; ic[w + 1] = cc.g * n + flash * .3; ic[w + 2] = cc.b * n + flash * .3;
+      const g = k * 4; ig[g] = glow[0]; ig[g + 1] = glow[1]; ig[g + 2] = glow[2]; ig[g + 3] = hide && hide[part] ? -1 : glow[3];
     }
   }
   // ---------- ragdoll: points held together by sticks ----------
@@ -137,14 +137,23 @@ const APART = [[3, 5, .3], [6, 8, .3], [9, 11, .34], [12, 14, .34], [10, 13, .17
 const RAD = [.14, .13, .19, .1, .08, .09, .1, .08, .09, .11, .09, .08, .11, .09, .08].map(r => r * S);
 
 // ---------- one draw call for everybody ----------
+// Every box gets the same soft edge in metres, however long it is. A glow below zero hides a box from the camera, but not its shadow.
+const EDGE = .058, CORNER = .07;
 export const glowPatch = mat => {
   mat.onBeforeCompile = s => {
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aGlow; varying vec4 vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGlow;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      float fr = clamp(1. - abs(dot(normal, normalize(vViewPosition))), 0., 1.); totalEmissiveRadiance += vGlow.rgb * vGlow.a * (.06 + pow(fr, 2.2) * 2.2) + diffuseColor.rgb * pow(fr, 3.5) * .3;`);
+    s.uniforms.uN = G.arena.u.uN;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aGlow; varying vec4 vGlow; varying vec3 vLoc;')
+      .replace('#include <beginnormal_vertex>', `vec3 rs = max(vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)), vec3(1e-4)); vec3 objectNormal = normal * rs;`)
+      .replace('#include <begin_vertex>', `float rr = min(${EDGE}, .46 * min(rs.x, min(rs.y, rs.z))); vec3 rc = (position - normal * ${CORNER}) / ${(.5 - CORNER).toFixed(3)}, lp = rc * (rs * .5 - rr) + normal * rr; vec3 transformed = lp / rs; vLoc = lp + rs * 7.; vGlow = vec4(aGlow.rgb, max(aGlow.a, 0.));`)
+      .replace('#include <project_vertex>', '#include <project_vertex>\nif (aGlow.a < -.5) gl_Position = vec4(2., 2., 2., 1.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGlow; varying vec3 vLoc; uniform sampler2D uN;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 gn = texture2D(uN, vLoc.xy * .55 + vLoc.z * .43), gf = texture2D(uN, vLoc.yz * 2.3 + vLoc.x * 1.7); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))), diffuseColor.rgb, .84); diffuseColor.rgb *= (.8 + gn.r * .4) * (.93 + gf.b * .14);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness + (gn.g - .5) * .42 + (gf.r - .5) * .16, .16, 1.);')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float fr = clamp(1. - abs(dot(normal, normalize(vViewPosition))), 0., 1.); totalEmissiveRadiance += vGlow.rgb * vGlow.a * (.06 + pow(fr, 2.2) * 2.2) + diffuseColor.rgb * pow(fr, 3.) * .3;`);
   }; return mat;
 };
 export function bodyMesh(n, mat, shadow) {
-  const g = new THREE.RoundedBoxGeometry(1, 1, 1, 2, .07); g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+  const g = new THREE.RoundedBoxGeometry(1, 1, 1, 2, CORNER); g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
   const me = new THREE.InstancedMesh(g, mat, n); me.setColorAt(0, new THREE.Color(1, 1, 1)); me.instanceMatrix.setUsage(THREE.DynamicDrawUsage); me.instanceColor.setUsage(THREE.DynamicDrawUsage); me.frustumCulled = false; me.castShadow = me.receiveShadow = shadow; me.count = 0; return me;
 }

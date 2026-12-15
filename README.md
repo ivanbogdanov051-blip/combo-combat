@@ -23,7 +23,10 @@ To play with others, put this folder on any static host such as GitHub Pages. Ev
 | 1 2 3 | Abilities |
 | R | Overdrive, when the orange bar is full |
 | C | Lock on |
+| V | Switch between third person (over the shoulder) and first person. The mouse wheel moves the third person camera closer or further away |
 | B, Esc, Tab, T | Shop, options, full score list, taunt |
+
+On a phone the stick appears under your left thumb. A tap just beside a button still counts, and sliding away from a button turns the camera while it stays pressed. The eye button switches the view.
 
 ## Combos
 
@@ -49,7 +52,7 @@ To play with others, put this folder on any static host such as GitHub Pages. Ev
 - `js/data.js`: every number in the game (weapons, moves, combo tree, abilities, prices)
 - `js/anim.js`: attack poses. `js/rig.js`: the character, inverse kinematics, ragdoll
 - `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries, abilities
-- `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality
+- `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)
 - `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters
 
 Progress is saved in the browser.

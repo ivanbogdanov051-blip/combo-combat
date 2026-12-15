@@ -14,8 +14,8 @@ Object.assign(MOVES, {
 
 // ---------- finding a target ----------
 C.target = (f, range) => {
-  const i = f.inp, want = Math.hypot(i.x || 0, i.z || 0) > .3 ? Math.atan2(i.x, i.z) : f === G.me && G.cam ? G.cam.yaw : f.yaw; let best = null, bs = 1e9;
-  for (const t of G.fighters.values()) { if (t === f || t.dead || t.gone) continue; t.mid(a); const dx = a.x - f.pos.x, dz = a.z - f.pos.z, d = Math.hypot(dx, dz); if (d > range || Math.abs(a.y - f.pos.y - 1.15) > 4.5) continue; const an = Math.abs(angDiff(want, Math.atan2(dx, dz))); if (an > 1.9 && d > 2.6) continue; let s = d + an * 2.4 + (t.body.rag?.down ? 3.5 : 0); if (f === G.me && G.lock === t) s -= 60; if (s < bs) { bs = s; best = t; } } return best;
+  const i = f.inp, me = f === G.me && G.playing, fp = me && G.save.set.view === 'first', want = !(fp || me && !G.mobile) && Math.hypot(i.x || 0, i.z || 0) > .3 ? Math.atan2(i.x, i.z) : f === G.me && G.cam ? G.cam.yaw : f.yaw; let best = null, bs = 1e9;
+  for (const t of G.fighters.values()) { if (t === f || t.dead || t.gone) continue; t.mid(a); const dx = a.x - f.pos.x, dz = a.z - f.pos.z, d = Math.hypot(dx, dz); if (d > range || Math.abs(a.y - f.pos.y - 1.15) > 4.5) continue; const an = Math.abs(angDiff(want, Math.atan2(dx, dz))); if (an > 1.9 && d > 2.6 || fp && an > 1.2 && G.lock !== t) continue; let s = d + an * 2.4 + (t.body.rag?.down ? 3.5 : 0); if (f === G.me && G.lock === t) s -= 60; if (s < bs) { bs = s; best = t; } } return best;
 };
 C.nearest = (f, range, n) => [...G.fighters.values()].filter(t => t !== f && !t.dead && !t.gone && t.pos.distanceTo(f.pos) < range).sort((p, q) => p.pos.distanceTo(f.pos) - q.pos.distanceTo(f.pos)).slice(0, n);
 
