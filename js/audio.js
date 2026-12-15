@@ -1,0 +1,49 @@
+// Every sound is made here from noise and oscillators. No audio files.
+import { G, clamp, rand } from './core.js';
+let ac, out, rev, noiseBuf, crowd, drums, voices = 0; const last = {};
+G.audioStart = () => {
+  if (ac) { ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; out = ac.createGain(); out.gain.value = G.save.set.vol; out.connect(comp).connect(ac.destination);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const ir = ac.createBuffer(2, ac.sampleRate * 1.6, ac.sampleRate); for (let c = 0; c < 2; c++) { const q = ir.getChannelData(c); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3.2); }
+  const cv = ac.createConvolver(); cv.buffer = ir; rev = ac.createGain(); rev.gain.value = .32; rev.connect(cv).connect(out);
+  const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const f = ac.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 620; f.Q.value = .7; crowd = ac.createGain(); crowd.gain.value = .02; s.connect(f).connect(crowd).connect(out); s.start();
+  drums = ac.createGain(); drums.gain.value = .5; drums.connect(out); drums.connect(rev);
+};
+G.volume = () => { if (out) out.gain.value = G.save.set.vol; };
+const env = (g, t, a, v, d) => { g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
+const N = (o, t, type, f0, f1, q, v, d, at = .002) => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseBuf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + at + d); env(g, t, at, v, d); s.connect(f).connect(g).connect(o); s.start(t, rand(1.2)); s.stop(t + at + d + .03); };
+const O = (o, t, type, f0, f1, v, d, at = .002) => { const s = ac.createOscillator(), g = ac.createGain(); s.type = type; s.frequency.setValueAtTime(f0, t); s.frequency.exponentialRampToValueAtTime(Math.max(16, f1), t + at + d); env(g, t, at, v, d); s.connect(g).connect(o); s.start(t); s.stop(t + at + d + .03); };
+const metal = (o, t, f, v, d, p = 1) => { for (const [k, w] of [[1, 1], [1.48, .7], [2.11, .6], [2.83, .5], [3.67, .4], [5.3, .25]]) O(o, t, 'sine', f * k * p, f * k * p * .995, v * w * .32, d * (1.1 - k * .12)); N(o, t, 'highpass', 5200, 3800, .7, v * .5, .05); };
+const thump = (o, t, f, v, d) => O(o, t, 'sine', f, f * .35, v, d);
+const S = {
+  swing: (o, t, p) => N(o, t, 'bandpass', 900 * p, 2600 * p, 1.6, .5, .13, .04), swing2: (o, t, p) => { N(o, t, 'bandpass', 420 * p, 1700 * p, 1.3, .8, .22, .06); N(o, t + .03, 'bandpass', 2200, 900, 2, .25, .16, .03); }, kswing: (o, t, p) => N(o, t, 'bandpass', 380 * p, 1000 * p, 1.2, .6, .12, .04),
+  hit: (o, t, p) => { N(o, t, 'lowpass', 4200 * p, 500, .8, .8, .09); thump(o, t, 190 * p, .7, .11); N(o, t, 'bandpass', 3100 * p, 1500, 3, .5, .12); }, hit2: (o, t, p) => { N(o, t, 'lowpass', 5200 * p, 300, .8, 1, .2); thump(o, t, 130 * p, 1.1, .26); N(o, t + .01, 'bandpass', 2600 * p, 900, 2, .7, .22); metal(o, t, 480 * p, .18, .25); },
+  punch: (o, t, p) => { N(o, t, 'lowpass', 2200 * p, 300, .8, .8, .07); thump(o, t, 210 * p, .9, .1); }, punch2: (o, t, p) => { N(o, t, 'lowpass', 2800, 180, .8, 1, .2); thump(o, t, 120 * p, 1.3, .3); }, kick: (o, t, p) => { N(o, t, 'lowpass', 1700 * p, 240, .9, .9, .1); thump(o, t, 150 * p, 1.1, .17); },
+  block: (o, t, p) => { metal(o, t, 900 * p, .4, .28); thump(o, t, 160, .35, .08); }, block2: (o, t, p) => { metal(o, t, 560 * p, .6, .45); thump(o, t, 110, .8, .18); N(o, t, 'lowpass', 2500, 300, .8, .4, .12); },
+  parry: (o, t) => { metal(o, t, 1480, .7, 1.3); metal(o, t + .015, 1990, .35, 1); thump(o, t, 90, .9, .25); N(o, t, 'highpass', 6500, 3000, .7, .5, .3); }, clash: (o, t) => { metal(o, t, 760, .65, .7); metal(o, t + .02, 1130, .5, .6); thump(o, t, 120, .8, .2); },
+  break: (o, t) => { metal(o, t, 330, .7, .8); N(o, t, 'lowpass', 3500, 200, .8, 1, .35); thump(o, t, 85, 1.2, .4); }, guard: (o, t) => N(o, t, 'bandpass', 2600, 3600, 4, .25, .08, .02), dodge: (o, t) => N(o, t, 'bandpass', 500, 1900, 1, .7, .2, .05),
+  jump: (o, t) => N(o, t, 'bandpass', 300, 900, 1, .6, .12, .02), land: (o, t) => { thump(o, t, 110, .9, .12); N(o, t, 'lowpass', 900, 200, .7, .7, .12); }, step: (o, t) => { N(o, t, 'lowpass', rand(700, 1200), 200, .8, .7, .05); thump(o, t, 95, .4, .05); }, thud: (o, t) => { thump(o, t, 95, 1.1, .2); N(o, t, 'lowpass', 1100, 150, .7, .8, .18); },
+  slam: (o, t) => { thump(o, t, 75, 1.8, .7); N(o, t, 'lowpass', 2400, 70, .7, 1.4, .6); N(o, t + .06, 'bandpass', 900, 300, .7, .5, .7); }, explode: (o, t) => { thump(o, t, 62, 2, 1); N(o, t, 'lowpass', 3200, 50, .7, 1.8, 1.1); }, wall: (o, t, p) => { thump(o, t, 100 * p, 1.2, .25); N(o, t, 'lowpass', 2800 * p, 140, .7, 1, .35); },
+  urn: (o, t) => { N(o, t, 'highpass', 2500, 1500, .8, .6, .12); for (let i = 0; i < 5; i++) O(o, t + rand(.12), 'triangle', rand(1400, 3400), 900, .12, .07); }, launch: (o, t) => { O(o, t, 'sawtooth', 130, 720, .16, .3, .02); N(o, t, 'bandpass', 400, 3200, 1, .7, .32, .04); }, death: (o, t) => { thump(o, t, 70, 1.5, .6); N(o, t, 'lowpass', 4500, 90, .8, 1.1, .6); O(o, t, 'sawtooth', 340, 50, .2, .5); },
+  full: (o, t) => { O(o, t, 'sine', 900, 1800, .35, .18); O(o, t, 'triangle', 1350, 2700, .16, .2); }, slow: (o, t) => O(o, t, 'sine', 420, 90, .5, .45), zap: (o, t) => { for (let i = 0; i < 5; i++) N(o, t + i * .035, 'highpass', rand(1800, 5000), 1200, 1.2, .7, .05); O(o, t, 'sawtooth', 1900, 110, .16, .2); }, thunder: (o, t) => { N(o, t, 'lowpass', 1700, 60, .6, 1.5, 1.4); thump(o, t + .04, 60, 1.2, .9); },
+  chain: (o, t) => { for (let i = 0; i < 7; i++) metal(o, t + i * .028, rand(1500, 2600), .14, .07); }, blink: (o, t) => { O(o, t, 'sine', 1700, 240, .4, .2); N(o, t, 'bandpass', 5000, 700, 1, .5, .2); }, wave: (o, t) => { N(o, t, 'bandpass', 700, 2800, .9, 1, .5, .05); O(o, t, 'sawtooth', 260, 90, .14, .45); }, roar: (o, t) => { O(o, t, 'sawtooth', 120, 62, .5, .9, .05); O(o, t, 'sawtooth', 127, 70, .4, .9, .05); N(o, t, 'bandpass', 800, 380, 1, 1.1, .9, .05); }, cast: (o, t) => { O(o, t, 'triangle', 240, 520, .3, .2, .03); },
+  overdrive: (o, t) => { for (const f of [110, 165, 220, 330]) O(o, t, 'sawtooth', f * .5, f * 1.5, .12, 1, .08); thump(o, t, 66, 1.6, .9); N(o, t, 'lowpass', 300, 5200, .8, .7, .8, .1); }, burst: (o, t) => { thump(o, t, 120, 1.2, .3); N(o, t, 'bandpass', 1600, 300, .8, .9, .3); },
+  coin: (o, t) => { O(o, t, 'square', 1318, 1318, .05, .05); O(o, t + .05, 'square', 1975, 1975, .05, .13); }, buy: (o, t) => { [659, 880, 1318].forEach((f, i) => O(o, t + i * .06, 'triangle', f, f, .3, .16)); }, no: (o, t) => { O(o, t, 'square', 190, 130, .1, .16); }, ui: (o, t) => O(o, t, 'triangle', 620, 820, .14, .05), level: (o, t) => [523, 659, 784, 1046, 1318].forEach((f, i) => O(o, t + i * .08, 'triangle', f, f, .34, .35)), rank: (o, t, p) => { O(o, t, 'triangle', 523 * p, 784 * p, .24, .2); O(o, t + .05, 'triangle', 784 * p, 1046 * p, .2, .25); },
+  cheer: () => { const g = crowd.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.17, t, .12); g.setTargetAtTime(.022, t + .9, .9); },
+};
+G.sfx = (n, p, v = 1, pitch = 1) => {
+  if (!ac || !S[n] || document.hidden) return; const t = ac.currentTime; if (last[n] && t - last[n] < .028) return; last[n] = t; let pan = 0; const cam = G.render.camera;
+  if (p) { const dx = p.x - cam.position.x, dz = p.z - cam.position.z, d = Math.hypot(dx, dz, p.y - cam.position.y); v *= clamp(1.15 - d / 38) ** 1.5; if (v < .03) return; const e = cam.matrixWorld.elements; pan = clamp((dx * e[0] + dz * e[2]) / (d || 1) * .7, -1, 1); } if (voices > 26 && v < .6) return;
+  const g = ac.createGain(), pn = ac.createStereoPanner(); g.gain.value = v * .62; pn.pan.value = pan; g.connect(pn); pn.connect(out); pn.connect(rev); voices++; S[n](g, t + .001, pitch); setTimeout(() => { voices--; pn.disconnect(); }, 1800);
+};
+// War drums. They get denser while there is fighting near you.
+const BEAT = { low: 'x...x..x..x.x...', mid: '..x..x....x..x.x', hi: 'x.x.x.x.x.x.x.xx', fill: '............xxxx' }; let step = 0, nextT = 0; G.heat = 0;
+G.music = dt => {
+  G.heat = Math.max(0, G.heat - dt * .12); if (!ac || !G.save.set.music || !G.playing) { nextT = 0; return; } if (nextT < ac.currentTime) nextT = ac.currentTime + .05; const h = G.heat, q = 60 / 104 / 4;
+  while (nextT < ac.currentTime + .12) {
+    const i = step % 16, bar = step >> 4, t = nextT; if (BEAT.low[i] === 'x' && (h > .15 || i % 8 === 0)) { thump(drums, t, 78, .8, .32); N(drums, t, 'lowpass', 500, 90, .7, .3, .08); } if (BEAT.mid[i] === 'x' && h > .3) { thump(drums, t, bar % 2 ? 150 : 132, .42, .16); N(drums, t, 'bandpass', 900, 400, 1, .14, .05); } if (BEAT.hi[i] === 'x' && h > .55) N(drums, t, 'highpass', 7200, 6000, .7, i % 4 ? .06 : .11, .035); if (bar % 4 === 3 && BEAT.fill[i] === 'x' && h > .4) thump(drums, t, 190 - i * 5, .5, .13);
+    if (i === 0 && bar % 2 === 0) { const r = [55, 49, 58.27, 43.65][(bar >> 1) % 4]; for (const [k, v] of [[1, .13], [1.5, .07], [2, .05]]) { const o = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = r * k; o.detune.value = rand(-7, 7); f.type = 'lowpass'; f.frequency.value = 190 + h * 500; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + 1); g.gain.linearRampToValueAtTime(.0001, t + q * 34); o.connect(f).connect(g).connect(drums); o.start(t); o.stop(t + q * 35); } }
+    step++; nextT += q;
+  }
+};

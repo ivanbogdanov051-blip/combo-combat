@@ -1,0 +1,42 @@
+// Computer fighters. They press the same buttons as a player, so they can do exactly what you can do.
+import { G, V, rand, pick, clamp, angDiff } from './core.js';
+import { WEAPONS, WLIST, ABILS, MOVES, COLORS, LEARN } from './data.js';
+
+const NAMES = ['Brakk', 'Vexa', 'Ironjaw', 'Nyx', 'Kessel', 'Mako', 'Rook', 'Sable', 'Grit', 'Ozzo', 'Talon', 'Hexa', 'Dune', 'Crag', 'Pyra', 'Zuko', 'Bolt', 'Wren', 'Goro', 'Lynx'];
+// combos as button lists: L H K taps, * keep the button down, m n mash, j jump, > wait for the launch
+const COMBOS = [[1, 'LLLL'], [1, 'LLH'], [1, 'LLK'], [1, 'LH'], [1, 'KKK'], [1, 'LK'], [2, 'LLLmmmmmmmm'], [2, 'H*'], [2, 'LLHjLLL'], [3, 'LL*'], [3, 'KKnnnnnn'], [3, 'L*L'], [3, 'KH'], [4, 'LKH'], [4, 'LLLK'], [4, 'LLLH'], [4, 'LLLmmmmmH'], [5, 'K*'], [5, 'LLHjLLLH'], [5, 'HK'], [5, 'HLLmmmmm']];
+let n = 0;
+const B = G.bots = {};
+B.make = () => {
+  const base = G.save.lvl, lvl = Math.max(1, Math.round(base + rand(-2, 2.4))), used = new Set([...G.fighters.values()].map(f => f.name)), name = pick(NAMES.filter(x => !used.has(x))) || 'Grunt', can = WLIST.filter(w => WEAPONS[w].lvl <= lvl + 1), cols = COLORS.filter(c => c !== G.save.color), ab = Object.keys(ABILS).filter(k => ABILS[k].lvl <= lvl); ab.sort(() => Math.random() - .5);
+  const moves = {}; for (const k in LEARN) moves[k] = LEARN[k].lvl <= lvl + 1;
+  const f = G.game.add({ id: `${G.net.id}#${n++}`, owner: G.net.id, kind: 'bot', sim: true, name, color: pick(cols), lvl, weapon: pick(can), pos: G.arena.spawn(), ups: { power: clamp(Math.round((lvl - 2) * .6), 0, 8), vital: clamp(Math.round((lvl - 2) * .7), 0, 10), step: lvl > 6 ? 2 : 0, air: 0 }, moves, equip: ab.slice(0, lvl > 7 ? 2 : lvl > 2 ? 1 : 0) });
+  f.ai = { skill: clamp(.22 + lvl * .055 + rand(-.08, .1), .12, .92), t: 0, seq: [], side: pick([1, -1]), mood: rand(.6, 1.3), next: 0 }; f.hp = f.maxHp; return f;
+};
+B.manage = dt => {                                          // keeps the arena filled with the number of fighters set in the options
+  B.t = (B.t || 0) + dt; if (B.t < .8) return; B.t = 0; if (!G.owner) return; let people = 0; const bots = []; for (const f of G.fighters.values()) f.kind === 'bot' ? f.sim && bots.push(f) : people++; const want = clamp(G.save.set.bots + 1 - Math.max(1, people), 0, 8);
+  if (bots.length < want) { B.make(); G.net.info(); } else if (bots.length > want) { const f = bots.find(q => q.dead) || bots.at(-1); G.net.cast({ k: 'gone', i: f.id }); G.game.remove(f); }
+};
+B.step = (f, dt) => {
+  const A = f.ai, I = f.inp, t = G.time; if (f.dead) return; I.dodge = false; I.jump = false; I.ab = -1; if (!A.hold) { I.L = I.H = I.K = false; } else if ((A.hold -= dt) <= 0) { A.hold = 0; I.L = I.H = I.K = false; }
+  if (f.body.rag) { A.seq = []; if (f.ragAge > .7 && Math.random() < A.skill * .05) I.jump = true; I.x = I.z = 0; return; } if (f.st === 'stun') { A.seq = []; if (f.stam >= 2 && Math.random() < A.skill * .012) I.dodge = true; return; }
+  // whom to fight: somebody near, rather not one who is already busy with two others
+  if (t > A.next || !A.foe || A.foe.dead || A.foe.gone) { A.next = t + rand(1, 2.4); let bs = 1e9; A.foe = null; for (const q of G.fighters.values()) { if (q === f || q.dead || q.gone || (q === G.me && (!G.playing || q.shop))) continue; let s = f.pos.distanceTo(q.pos) + rand(6) - (q.id === f.lastBy && t - f.lastHurt < 5 ? 7 : 0) + (q.hp / q.maxHp) * 4, busy = 0; for (const o of G.fighters.values()) if (o !== f && o.ai?.foe === q) busy++; s += busy * 5; if (s < bs) { bs = s; A.foe = q; } } }
+  const e = A.foe; if (!e) { I.x = I.z = 0; I.block = false; return; } const dx = e.pos.x - f.pos.x, dz = e.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, down = !!e.body.rag?.down, reach = f.W.reach + .7;
+  // defence: look at who is swinging at me
+  A.t -= dt; if (A.guard > 0) { A.guard -= dt; I.block = A.guard > 0; I.x = I.z = 0; if (I.block) return; }
+  for (const q of G.fighters.values()) if (q !== f && q.st === 'atk' && q.mv && !q.dead && q.mt < q.T[0] && A.seen !== q.id + q.n && q.pos.distanceTo(f.pos) < 4 && Math.abs(angDiff(q.yaw, Math.atan2(f.pos.x - q.pos.x, f.pos.z - q.pos.z))) < 1) { A.seen = q.id + q.n; const r = Math.random(); if (f.st === 'free' || f.mt > f.T[1]) { if (r < A.skill * .34) { if (!q.mv.kick) { const late = Math.random() < A.skill * .4; A.seq = []; if (late) { A.parry = t + Math.max(0, q.T[0] - q.mt - .05); } else { A.guard = rand(.35, .8); I.block = true; return; } } } else if (r < A.skill * .55 && f.stam >= 1) { A.seq = []; const s = pick([1, -1]); I.x = -nx * .5 + nz * s; I.z = -nz * .5 - nx * s; I.dodge = true; return; } } }
+  if (A.parry && t >= A.parry) { A.parry = 0; A.guard = .2; I.block = true; return; }
+  if (f.rage >= 100 && d < 8 && Math.random() < .02) { I.od = true; } else I.od = false; if (f.equip.length && d < 11 && d > 1.5 && f.st === 'free' && Math.random() < .008 + A.skill * .008) { I.ab = Math.random() * f.equip.length | 0; return; }
+  // attack: work through the buttons of a combo
+  if (A.seq.length) {
+    I.x = nx; I.z = nz; if (d > reach + 2.4 && f.st === 'free') { A.seq = []; return; } const k = A.seq[0], now = f.st !== 'atk' || f.mt > f.T[2] - .1; if (t < (A.wait || 0)) return; const press = (b, keep) => { I[b] = true; A.hold = keep || .03; A.seq.shift(); };
+    if (k === 'j') { if (now) { if (f.grounded) I.jump = true; A.seq.shift(); } } else if (k === 'm' || k === 'n') { press(k === 'm' ? 'L' : 'K'); A.wait = t + .13; } else if (now && t - (A.last || 0) > .1) { const keep = A.seq[1] === '*'; press(k, keep ? rand(.75, 1.15) : 0); if (keep) A.seq.shift(); A.last = t; A.wait = t + .09 + (1 - A.skill) * rand(.12); }
+    return;
+  }
+  const weak = f.hp / f.maxHp < .22 && A.mood < .95 && e.hp > f.hp; if (A.t <= 0) { A.t = rand(.5, 1.6); if (Math.random() < .35) A.side *= -1; A.keep = Math.random() < .3 - A.skill * .2; } let want = weak ? 12 : down ? 3 : A.keep ? 4.4 : 0, mx = 0, mz = 0;
+  if (d > want + .6) { mx = nx; mz = nz; } else if (d < want - .6) { mx = -nx; mz = -nz; } if (want || d < 5) { mx += nz * A.side * .55; mz -= nx * A.side * .55; }
+  for (const c of G.arena.cols) { const cx = c.x - f.pos.x, cz = c.z - f.pos.z, q = Math.hypot(cx, cz); if (q < c.r + 2.2 && cx * mx + cz * mz > 0) { mx -= cx / q * 1.2 - cz / q * A.side * .8; mz -= cz / q * 1.2 + cx / q * A.side * .8; } } const l = Math.hypot(mx, mz) || 1, sp = d > 7 ? 1 : want ? .55 : .85; I.x = mx / l * sp; I.z = mz / l * sp; I.block = false;
+  if (d > 9 && f.stam >= 2 && Math.random() < .006) I.dodge = true; if (down || weak && d > 3) return;
+  if (d < reach + 1.1 && t > (A.cool || 0) && (f.st === 'free')) { const lv = f.lvl, l2 = COMBOS.filter(c => c[0] <= 1 + lv * .6 && !(e.block && !/K/.test(c[1]) && Math.random() < A.skill)); A.seq = [...pick(l2.length ? l2 : COMBOS.slice(0, 4))[1]]; A.cool = t + rand(.35, 1.5) * (1.45 - A.skill) * A.mood; A.wait = 0; }
+};

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#12161d">
+<meta name="description" content="Free for all arena fighting with swords, fists, parries and long combos.">
+<title>Combo Combat</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23171c24'/><path d='M7 25 23 7l2 2L9 27zM25 25 9 7 7 9l16 18z' fill='%23ffa63d'/></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="nums" aria-hidden="true"></div>
+<div id="mark" aria-hidden="true"></div>
+
+<section id="title">
+  <h1>Combo<br>Combat</h1>
+  <p id="load">Loading…</p>
+  <label class="nm">Name<input id="name" maxlength="16" autocomplete="off" spellcheck="false"></label>
+  <button id="play" class="main" disabled>Enter the arena</button>
+  <div class="row"><button id="tshop">Shop</button><button id="tmenu">Options and controls</button></div>
+  <p id="net">Connecting…</p>
+</section>
+
+<div id="ui">
+  <div id="hud">
+    <div class="lv"><b id="lvl">1</b></div>
+    <div class="bars">
+      <div class="b hp"><i id="hpl"></i><i id="hp"></i><span id="hpt"></span></div>
+      <div class="b gd"><i id="gd"></i></div>
+      <div class="b rg"><i id="rg"></i></div>
+      <div class="b xp"><i id="xp"></i></div>
+    </div>
+    <div class="sub"><span id="wpn"></span><span class="st"><i><b id="st1"></b></i><i><b id="st2"></b></i></span><span id="xpt"></span></div>
+    <div id="pots"></div>
+  </div>
+  <div id="board"></div>
+  <div id="top"><button id="shopb" aria-label="Open the shop"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-16 0 8 8 0 0 1 16 0M12 8v8"/></svg><span id="coins">0</span><em>Shop</em></button><button id="menub" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+  <div id="feed"></div>
+  <div id="call"></div>
+  <div id="combo"><div><b id="cn">0</b><span>hits</span></div><em id="cr"></em><i><u id="cbar"></u></i></div>
+  <div id="bonus"></div>
+  <div id="dead"><b id="deadw"></b><span id="deadt"></span></div>
+  <div id="hint"></div>
+  <div id="abils"></div>
+  <button id="od" aria-label="Overdrive">Overdrive<kbd>R</kbd></button>
+  <div id="pad">
+    <button data-k="L" class="pL">L</button><button data-k="H" class="pH">H</button><button data-k="K" class="pK">K</button>
+    <button data-k="block" class="pB">Block</button><button data-k="dodge" class="pD">Dodge</button><button data-k="jump" class="pJ">Jump</button><button data-k="lock" id="lockb" class="pT" aria-label="Lock on"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0"/></svg></button>
+  </div>
+</div>
+<div id="stick"><div id="nub"></div></div>
+<div id="toasts" role="status"></div>
+
+<aside id="shop" class="panel" hidden><header><h2>Shop</h2><span id="wallet"></span><button class="x" aria-label="Close">×</button></header><nav id="tabs"></nav><div id="list"></div></aside>
+<aside id="menu" class="panel" hidden><header><h2>Options</h2><button class="x" aria-label="Close">×</button></header><div class="scroll">
+  <div id="opts"></div>
+  <h5>Play with friends</h5><p class="lead">Leave the room empty for the public arena. Everybody who types the same room name meets there.</p>
+  <div class="room"><input id="room" maxlength="24" placeholder="room name" autocomplete="off" spellcheck="false"><button id="go">Go</button><button id="copy">Copy link</button></div>
+  <h5>Controls</h5><div id="keys"></div></div><button id="resume" class="main">Back to the fight</button></aside>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

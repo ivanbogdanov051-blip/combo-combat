@@ -1,0 +1,55 @@
+# Combo Combat
+
+A free for all arena fighter for the browser, with swords, bare hands, parries, ragdolls and long combos. Works with keyboard and mouse and on phones.
+
+## Play
+
+Double click `start.bat` (needs Node.js), or run `npm start` and open http://localhost:8080.
+Opening `index.html` directly does not work, because browsers block modules on `file://`.
+
+To play with others, put this folder on any static host such as GitHub Pages. Everybody who opens the page lands in the same public arena (10 players each, then a new one opens). For a private fight, type a room name under Options, or add `?room=name` to the link.
+
+## Controls
+
+| Key | Action |
+| --- | --- |
+| W A S D | Move |
+| Left click / J | Light attack (L) |
+| Right click / K | Heavy attack (H), hold to charge |
+| E / L | Kick (K), goes through blocks |
+| F or Q | Block. Press it right before a hit to parry |
+| Shift | Dodge. While stunned: break out (needs both dodge charges) |
+| Space | Jump |
+| 1 2 3 | Abilities |
+| R | Overdrive, when the orange bar is full |
+| C | Lock on |
+| B, Esc, Tab, T | Shop, options, full score list, taunt |
+
+## Combos
+
+| Combo | Move |
+| --- | --- |
+| L L L L | Finisher |
+| L L L, then mash L | Blade Flurry, ends in a burst |
+| L, then hold L | Piercing Rush * |
+| L L, then hold L | Cyclone * |
+| L L H (keep H down to fly along) | Skybreaker, then L L L and H in the air |
+| L L K | Roundhouse |
+| L K | Leg Sweep * |
+| K K K, or K K and mash K | Head Hunter, Hundred Kicks * |
+| K H | Axe Kick * |
+| L L L H, L L L K | Whirlwind *, Tornado Kick * |
+| Dodge, then L H or K | Dash Stab, Reaper Dash *, Flying Kick |
+| Parry, then L | Riposte |
+
+\* learned in the shop. The bar at the bottom always shows what you can press next.
+
+## Where things are
+
+- `js/data.js`: every number in the game (weapons, moves, combo tree, abilities, prices)
+- `js/anim.js`: attack poses. `js/rig.js`: the character, inverse kinematics, ragdoll
+- `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries, abilities
+- `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality
+- `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters
+
+Progress is saved in the browser.
