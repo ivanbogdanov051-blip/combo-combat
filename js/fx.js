@@ -128,7 +128,7 @@ const grab = slot => { let i = trails.findIndex(t => !t.s.length); if (i < 0) { 
 
 // ---------- afterimages ----------
 const GH = 22, gh = Array.from({ length: GH }, () => ({ t: 0 })); let gmesh, ghi = 0;
-F.ghost = (f, color, life = .3) => { if (f.slot < 0 || f === G.me && G.cam.fp > .4) return; const q = gh[ghi]; q.i = ghi; ghi = (ghi + 1) % GH; q.t = q.life = life; q.c = rgb(color); const src = G.bodies.instanceMatrix.array; gmesh.instanceMatrix.array.set(src.subarray(f.slot * PER * 16, (f.slot + 1) * PER * 16), q.i * PER * 16); gmesh.instanceMatrix.needsUpdate = true; };
+F.ghost = (f, color, life = .3, off = null) => { if (f.slot < 0 || f === G.me && G.cam.fp > .4) return; const q = gh[ghi]; q.i = ghi; ghi = (ghi + 1) % GH; q.t = q.life = life; q.c = rgb(color); const src = G.bodies.instanceMatrix.array; gmesh.instanceMatrix.array.set(src.subarray(f.slot * PER * 16, (f.slot + 1) * PER * 16), q.i * PER * 16); if (off) for (let k = 0, A = gmesh.instanceMatrix.array; k < PER; k++) { const w = (q.i * PER + k) * 16; A[w + 12] += off.x; A[w + 13] += off.y; A[w + 14] += off.z; } gmesh.instanceMatrix.needsUpdate = true; };
 function stepGhosts(dt) { const A = gmesh.instanceColor.array; let on = false; for (let i = 0; i < GH; i++) { const q = gh[i]; if (q.t <= 0 && !q.live) continue; q.t -= dt; q.live = q.t > 0; on = true; const k = Math.max(0, q.t / q.life), n = k * k * .8; for (let j = 0; j < PER; j++) { const w = (i * PER + j) * 3; A[w] = q.c ? q.c[0] * n : 0; A[w + 1] = q.c ? q.c[1] * n : 0; A[w + 2] = q.c ? q.c[2] * n : 0; } } gmesh.visible = on; if (on) gmesh.instanceColor.needsUpdate = true; }
 
 // ---------- flying blades of light: daggers, lances, swords from the sky ----------

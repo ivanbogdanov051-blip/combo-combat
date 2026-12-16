@@ -44,7 +44,7 @@ export class Body {
     e.set(p[3] + lean * .35, p[4], p[5] - roll * .35); L.pq.setFromEuler(e);
     e.set(p[6] + lean * .6, p[7] + f[2] * .5, p[8] - roll * .6); L.tq.copy(L.pq).multiply(q.setFromEuler(e));
     e.set(p[9] + lean * .9, p[10], -roll * .7); L.hq.copy(L.tq).slerp(ID, .72).multiply(q.setFromEuler(e));
-    const W = (v, out) => { out.copy(v); out.y -= .9; out.multiplyScalar(S).applyQuaternion(rq).add(pos); out.y += .9 * S; return out; };
+    const W = (v, out) => { out.copy(v); out.y -= .9; out.multiplyScalar(S).applyQuaternion(rq).add(pos); out.y += (.9 + p[33]) * S; return out; };
     tc.set(0, .1, 0).applyQuaternion(L.pq).add(L.p).add(a.set(0, .27, 0).applyQuaternion(L.tq));
     W(L.p, J[0]);
     const T = (x, y, z, out) => W(d.set(x, y, z).applyQuaternion(L.tq).add(tc), out);

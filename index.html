@@ -52,7 +52,13 @@
   </div>
 </div>
 <div id="stick"><div id="nub"></div></div>
-<div id="toasts" role="status"></div>
+<div id="left">
+  <div id="toasts" role="status"></div>
+  <div id="log" role="log" aria-label="Chat"></div>
+  <form id="say" hidden><input id="msg" maxlength="120" placeholder="Say something" aria-label="Chat message" autocomplete="off" enterkeyhint="send"><button>Send</button></form>
+  <div id="soc"><button id="chatb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11h-9l-5 4v-4H4zM8 9h8M8 12h5"/></svg>Chat<kbd>Enter</kbd></button><button id="emob"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0M4 5l5 5h6l5-5M9 10v5l-3 6M15 10v4l4 3-1 4M9 15h6"/></svg>Emotes<kbd>T</kbd></button></div>
+</div>
+<div id="emo" hidden></div>
 
 <aside id="shop" class="panel" hidden><header><h2>Shop</h2><span id="wallet"></span><button class="x" aria-label="Close">×</button></header><nav id="tabs"></nav><div id="list"></div></aside>
 <aside id="menu" class="panel" hidden><header><h2>Options</h2><button class="x" aria-label="Close">×</button></header><div class="scroll">

@@ -1,6 +1,6 @@
 # Combo Combat
 
-A free for all arena fighter for the browser, with swords, bare hands, parries, ragdolls and long combos. Works with keyboard and mouse and on phones.
+A free for all arena fighter for the browser, with 29 weapons, parries, ragdolls, long combos, chat and dances. Works with keyboard and mouse and on phones.
 
 ## Play
 
@@ -21,13 +21,15 @@ To play with others, put this folder on any static host such as GitHub Pages. Ev
 | Q | Parry. Press it right before any hit to take no damage and stun the attacker. Missing it leaves you open for a moment |
 | Shift | Dodge. While stunned: break out (needs both dodge charges) |
 | Space | Jump |
-| 1 to 5 | Abilities. There are 29, and you can equip five |
+| 1 to 5 | Abilities. There are 49, and you can equip five |
 | R | Overdrive, when the orange bar is full |
 | C | Lock on |
 | V | Switch between third person (over the shoulder) and first person. The mouse wheel moves the third person camera closer or further away |
-| B, Esc, Tab, T | Shop, options, full score list, taunt |
+| Enter | Chat. What you say also shows up over your head. You can turn the chat off in the options |
+| T | Emotes: 14 gestures and 6 dances. Pick one with its key or a click, T again repeats the last one. Moving stops it |
+| B, Esc, Tab | Shop, options, full score list |
 
-On a phone the stick appears under your left thumb. A tap just beside a button still counts, and sliding away from a button turns the camera while it stays pressed. The eye button switches the view.
+On a phone the stick appears under your left thumb. A tap just beside a button still counts, and sliding away from a button turns the camera while it stays pressed. The eye button switches the view, and the two buttons on the left open the chat and the emotes.
 
 ## Combos
 
@@ -58,6 +60,17 @@ On a phone the stick appears under your left thumb. A tap just beside a button s
 | Dodge, L, H | Iaido * |
 | Dodge, K K | Dragon Flight |
 | Parry, L, H | Judgement * |
+| Hold Block, then L H or K | Guard Bash, Uprising *, Push Kick |
+| Parry, then H or K | Thunder Clap *, Counter Throw * |
+| L L K K, L L K L, L L K H | Drill Kick, Boomerang Blade *, Thunder Drop * |
+| L L L H H, L L L H K | Hurricane *, Crescent Kick |
+| L L L K L, L L L K K | Falling Star *, Cannon Kick * |
+| Dodge, H H or H L | Fire Trail *, Thousand Cuts * |
+| Jump, H H or H K | Aftershock *, Rebound Kick |
+| Jump, K L | Swallow Cut |
+| Jump, L L L K | Star Crusher * |
+| H H H H | World Breaker * |
+| H H L L | Phantom Dance * |
 
 \* learned in the shop. The bar at the bottom always shows what you can press next.
 
@@ -66,6 +79,7 @@ On a phone the stick appears under your left thumb. A tap just beside a button s
 - `js/data.js`: every number in the game (weapons, moves, combo tree, abilities, prices)
 - `js/anim.js`: attack poses. `js/rig.js`: the character, inverse kinematics, ragdoll
 - `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries. `js/abilities.js`: most of the abilities. `js/combos.js`: the effects of the deep combos
+- `js/weapons.js`: the weapon models. `js/emotes.js`: gestures and dances. `js/social.js`: chat, speech bubbles and the emote menu
 - `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)
 - `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)
 

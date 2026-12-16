@@ -4,10 +4,11 @@ import { Peer } from '../lib/peer.js';
 import { G, V, clamp, r2, $ } from './core.js';
 import { WEAPONS, POTS, UPS } from './data.js';
 import { MAXF } from './rig.js';
+import { EMO } from './emotes.js';
 
 const LIMIT = 10, TICK = 1 / 20, links = new Map(); let peer = null, door = null, joined = Date.now(), acc = 0, room = 'arena', shard = 1, tries = 0, gen = 0, doorT = 0;
 const N = G.net = { id: 'me' + Math.random().toString(36).slice(2, 8), state: 'offline', links };
-const doorId = () => `combo-combat-v3-${room}-${shard}`, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, n), nm = (v, a, b) => clamp(Number.isFinite(+v) ? +v : 0, a, b), col = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#8899aa';
+const doorId = () => `combo-combat-v4-${room}-${shard}`, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, n), nm = (v, a, b) => clamp(Number.isFinite(+v) ? +v : 0, a, b), col = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#8899aa';
 const raw = (l, s) => { try { if (l.c.open) l.c.send(s); } catch { /* closing */ } };
 N.cast = m => { if (!links.size) return; const s = JSON.stringify(m); for (const l of links.values()) if (l.ok) raw(l, s); };
 N.to = (id, m) => { const l = links.get(id); if (l) raw(l, JSON.stringify(m)); };
@@ -56,14 +57,16 @@ function receive(m, l) {
       if (!f) { if (G.fighters.size >= MAXF) continue; const p = Array.isArray(q.p) ? q.p : [0, 0, 0]; f = G.game.add({ ...o, id: q.i, owner: l.id, kind: q.b ? 'bot' : 'net', weapon: w, pos: V(nm(p[0], -32, 32), nm(p[1], 0, 30), nm(p[2], -32, 32)), hp: nm(q.h, 0, 999) }); if (q.x) { f.dead = true; f.gone = true; } if (!q.b && fresh) G.ui.feed(`${o.name} joined`, 'good'); } else { Object.assign(f, o); if (f.color !== f._c) f.setColor(f.color); if (f.weapon !== w) f.setWeapon(w); f.refit(); f.drawTag(); } f._c = f.color;
     } for (const f of [...G.fighters.values()]) if (f.owner === l.id && !seen.has(f.id)) G.game.remove(f); elect(); return;
   }
-  if (m.k === 'gone') { const f = G.fighters.get(m.i); if (f && f.owner === l.id) G.game.remove(f); return; } if (m.k === 'em') { const f = G.fighters.get(m.i); if (f && f.owner === l.id) G.game.taunt(f); return; }
+  if (m.k === 'gone') { const f = G.fighters.get(m.i); if (f && f.owner === l.id) G.game.remove(f); return; } const who = f => f && f.owner === l.id ? f : null;
+  if (m.k === 'em') { const f = who(G.fighters.get(m.i)); if (f && !f.dead && !f.body.rag && Object.hasOwn(EMO, m.e)) { f.emote(m.e); if (f.kind !== 'bot') G.bots.greet(f, m.e); } return; }
+  if (m.k === 'ch') { const n = performance.now(), f = who(G.fighters.get(m.i)); if (!f || typeof m.t !== 'string' || n - (l.said || 0) < 350) return; l.said = n; G.ui.heard(f, f.name, txt(m.t, 120)); if (f.kind !== 'bot') G.bots.hear(f, m.t); return; }
   G.combat.message(m, l.id);
 }
 function state(q, from) {
   if (!Array.isArray(q)) return; const f = G.fighters.get(q[0]); if (!f || f.owner !== from || f.sim) return; const fl = q[8] | 0; f.netP.set(nm(q[1], -40, 40), nm(q[2], -2, 40), nm(q[3], -40, 40)); f.netV.set(nm(q[4], -60, 60), nm(q[5], -60, 60), nm(q[6], -60, 60)); f.netYaw = nm(q[7], -99, 99); f.hp = f.dead ? 0 : nm(q[9], 0, 9999); f.guard = nm(q[10], 0, 999); f.grounded = !!(fl & 2); if (f.dead) return; const rag = !!(fl & 4);
-  if (rag) { if (!f.body.rag) f.limp(f.netV.clone(), 99); f.netRag = true; } else { f.netRag = false; if (f.body.rag && f.ragAge > .15) { f.rise(0); f.pos.copy(f.netP); } if (f.st === 'free') f.setBlock(!!(fl & 1)); else if (!(fl & 1)) f.setBlock(false); } f.pots.stone = fl & 16 ? G.time + 1 : 0; f.pots.swift = fl & 32 ? G.time + 1 : 0;
+  if (rag) { if (!f.body.rag) f.limp(f.netV.clone(), 99); f.netRag = true; } else { f.netRag = false; if (f.st === 'emo' && !(fl & 64) && f.emoT > .4) f.go('free'); if (f.body.rag && f.ragAge > .15) { f.rise(0); f.pos.copy(f.netP); } if (f.st === 'free') f.setBlock(!!(fl & 1)); else if (!(fl & 1)) f.setBlock(false); } f.pots.stone = fl & 16 ? G.time + 1 : 0; f.pots.swift = fl & 32 ? G.time + 1 : 0;
 }
-const flags = f => (f.block ? 1 : 0) | (f.grounded ? 2 : 0) | (f.body.rag ? 4 : 0) | (f.has('stone') ? 16 : 0) | (f.has('swift') ? 32 : 0);
+const flags = f => (f.block ? 1 : 0) | (f.grounded ? 2 : 0) | (f.body.rag ? 4 : 0) | (f.has('stone') ? 16 : 0) | (f.has('swift') ? 32 : 0) | (f.st === 'emo' ? 64 : 0);
 N.tick = dt => {
   acc += dt; doorT += dt; if (doorT > 12) { doorT = 0; for (const l of [...links.values()]) { if (l.ok && performance.now() - l.at > 14000) drop(l); } if (G.owner && peer?.open && !door) knock(gen); if (links.size) N.info(); } if (acc < TICK || !links.size) return; acc = Math.min(acc - TICK, TICK); for (const l of links.values()) l.n = Math.max(0, (l.n || 0) - 20);
   const s = JSON.stringify({ k: 's', l: mine().filter(f => !f.dead).map(f => { const p = f.body.rag ? f.body.J[0] : f.pos, v = f.vel; return [f.id, r2(p.x), r2(p.y), r2(p.z), r2(v.x), r2(v.y), r2(v.z), r2(f.yaw), flags(f), Math.round(f.hp * 10) / 10, Math.round(f.guard)]; }) });

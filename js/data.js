@@ -2,16 +2,37 @@
 
 // ---------- weapons ----------
 // style decides which animations are used. spd: attack speed, dmg / reach multipliers, guard: how well it blocks, brk: guard damage
+// crit: extra critical chance, kb: how far it throws people, leech: heals you, armor: light hits do not stop heavy swings, quake: strong hits send out a shock wave, amb: the glow around it
 export const WEAPONS = {
   iron:    { name: 'Iron Sword', style: 'sword', dmg: 1, spd: 1, reach: 2.5, guard: 1, brk: 1, cost: 0, lvl: 1, col: 0xbfe6ff, len: 1.0, desc: 'Balanced. A good blade to learn every combo with.' },
   katana:  { name: 'Katana', style: 'sword', dmg: 1.0, spd: 1.2, reach: 2.6, guard: .9, brk: .9, cost: 280, lvl: 2, col: 0xff5a7a, len: 1.15, fx: 'bleed', desc: 'Very fast cuts. Hits leave a bleeding wound.' },
   twins:   { name: 'Twin Fangs', style: 'dual', dmg: .86, spd: 1.38, reach: 2.2, guard: .8, brk: .8, cost: 550, lvl: 3, col: 0x7dff9a, len: .78, desc: 'Two short blades. Made for mashing and long flurries.' },
   claymore:{ name: 'Claymore', style: 'great', dmg: 1.55, spd: .8, reach: 3.2, guard: 1.3, brk: 1.8, cost: 900, lvl: 4, col: 0xffd27a, len: 1.55, armor: 1, desc: 'Huge and slow. Breaks guards, and light hits do not stop your heavy swings.' },
   scythe:  { name: 'Soul Scythe', style: 'great', dmg: 1.35, spd: .92, reach: 3.3, guard: 1, brk: 1.2, cost: 1500, lvl: 6, col: 0xb07cff, len: 1.5, leech: .12, desc: 'Wide sweeps that heal you for part of the damage.' },
-  ember:   { name: 'Ember Blade', style: 'sword', dmg: 1.3, spd: 1.12, reach: 2.7, guard: 1, brk: 1.1, cost: 2300, lvl: 8, col: 0xff7a2a, len: 1.2, fx: 'burn', desc: 'Forged in the braziers. Sets enemies on fire.' },
-  storm:   { name: 'Storm Glaive', style: 'great', dmg: 1.45, spd: 1.06, reach: 3.5, guard: 1.1, brk: 1.3, cost: 3400, lvl: 10, col: 0x6ab8ff, len: 1.35, fx: 'chain', desc: 'Long reach. Lightning jumps to a second enemy.' },
+  ember:   { name: 'Ember Blade', style: 'sword', dmg: 1.3, spd: 1.12, reach: 2.7, guard: 1, brk: 1.1, cost: 2300, lvl: 8, col: 0xff7a2a, len: 1.2, fx: 'burn', amb: 'fire', desc: 'Forged in the braziers. Sets enemies on fire.' },
+  storm:   { name: 'Storm Glaive', style: 'great', dmg: 1.45, spd: 1.06, reach: 3.5, guard: 1.1, brk: 1.3, cost: 3400, lvl: 10, col: 0x6ab8ff, len: 1.35, fx: 'chain', amb: 'bolt', desc: 'Long reach. Lightning jumps to a second enemy.' },
   fists:   { name: 'Bare Hands', style: 'fist', dmg: 1.12, spd: 1.5, reach: 1.95, guard: .85, brk: 1.3, cost: 0, lvl: 5, col: 0xffb45a, len: 0, fist: 1, desc: 'Unlocked by reaching level 5. The fastest style, and it hits harder with every level.' },
-  titan:   { name: 'Titan Fists', style: 'fist', dmg: 1.5, spd: 1.5, reach: 2.1, guard: 1.1, brk: 2, cost: 4800, lvl: 12, col: 0xff4a3a, len: 0, fist: 1, fx: 'burn', desc: 'Burning fists. Strong hits shake the ground.' },
+  titan:   { name: 'Titan Fists', style: 'fist', dmg: 1.5, spd: 1.5, reach: 2.1, guard: 1.1, brk: 2, cost: 4800, lvl: 12, col: 0xff4a3a, len: 0, fist: 1, fx: 'burn', amb: 'fire', desc: 'Burning fists. Strong hits shake the ground.' },
+  dagger:  { name: 'Night Dagger', style: 'fence', dmg: .84, spd: 1.42, reach: 2.05, guard: .7, brk: .6, cost: 90, lvl: 1, col: 0x9a8cff, len: .6, crit: .16, desc: 'Short and sneaky. One hit in five is critical.' },
+  axe:     { name: 'Battle Axe', style: 'sword', dmg: 1.18, spd: .96, reach: 2.45, guard: .95, brk: 1.7, cost: 180, lvl: 2, col: 0xffa25a, len: .85, desc: 'Chops through shields. Guards break quickly.' },
+  spear:   { name: 'Long Spear', style: 'spear', dmg: 1.02, spd: 1.04, reach: 3.5, guard: 1, brk: 1, cost: 240, lvl: 2, col: 0xff6a5a, len: 1.6, desc: 'Stab from far away, before they can reach you.' },
+  mace:    { name: 'Spiked Mace', style: 'sword', dmg: 1.2, spd: .92, reach: 2.35, guard: 1, brk: 1.9, kb: 1.35, cost: 380, lvl: 3, col: 0xffd08a, len: .8, desc: 'Every hit sends them flying a good bit further.' },
+  rapier:  { name: 'Rapier', style: 'fence', dmg: .98, spd: 1.32, reach: 2.8, guard: .9, brk: .7, cost: 460, lvl: 3, col: 0xbfe0ff, len: 1.15, crit: .1, desc: 'A duelist with quick stabs and more critical hits.' },
+  sickles: { name: 'Twin Sickles', style: 'dual', dmg: .94, spd: 1.3, reach: 2.2, guard: .8, brk: .8, cost: 700, lvl: 4, col: 0xd8ff6a, len: .62, leech: .08, desc: 'Two hooked blades. Harvest a little health with every cut.' },
+  staff:   { name: 'Monk Staff', style: 'spear', dmg: .98, spd: 1.26, reach: 3.0, guard: 1.6, brk: 1.2, kb: 1.15, cost: 980, lvl: 5, col: 0xffc24a, len: 1.1, desc: 'No blade, but fast, long and by far the best for blocking.' },
+  hammer:  { name: 'War Hammer', style: 'great', dmg: 1.62, spd: .76, reach: 2.9, guard: 1.2, brk: 2.4, kb: 1.2, cost: 1150, lvl: 5, col: 0xffa040, len: 1.2, armor: 1, quake: 1, desc: 'Strong hits send a shock wave through the floor.' },
+  claws:   { name: 'Tiger Claws', style: 'fist', dmg: 1.12, spd: 1.5, reach: 2.1, guard: .85, brk: 1, cost: 1400, lvl: 6, col: 0xff6a3a, len: 0, fist: 1, claw: 1, fx: 'bleed', desc: 'Fight like with bare hands, but every swipe leaves a bleeding wound.' },
+  cleavers:{ name: 'Butcher Cleavers', style: 'dual', dmg: 1.16, spd: 1.12, reach: 2.25, guard: .95, brk: 1.4, cost: 1800, lvl: 7, col: 0xff4a4a, len: .74, crit: .06, desc: 'Heavy blades in both hands. Slower than fangs, but they hurt.' },
+  frost:   { name: 'Frost Fang', style: 'sword', dmg: 1.24, spd: 1.12, reach: 2.65, guard: 1, brk: 1.1, cost: 1950, lvl: 7, col: 0x8fe0ff, len: 1.15, fx: 'ice', amb: 'ice', desc: 'Ice that never melts. Hits slow their feet and their attacks.' },
+  halberd: { name: 'Halberd', style: 'great', dmg: 1.46, spd: .94, reach: 3.55, guard: 1.15, brk: 1.7, cost: 2200, lvl: 8, col: 0xe6ecf2, len: 1.6, desc: 'Axe and spear in one. Sweeps the whole room.' },
+  kris:    { name: 'Viper Kris', style: 'sword', dmg: 1.22, spd: 1.26, reach: 2.55, guard: .9, brk: .9, cost: 2600, lvl: 9, col: 0x7dff4a, len: 1.1, fx: 'poison', amb: 'venom', desc: 'A winding blade. Its poison keeps working after the hit.' },
+  fans:    { name: 'War Fans', style: 'dual', dmg: 1.06, spd: 1.46, reach: 2.2, guard: 1.2, brk: .9, kb: 1.4, cost: 2800, lvl: 9, col: 0xff7ad0, len: .55, desc: 'Razor edged fans. The fastest pair, and the wind throws people far.' },
+  anchor:  { name: 'Ship Anchor', style: 'great', dmg: 1.95, spd: .7, reach: 3.1, guard: 1.5, brk: 3, kb: 1.4, cost: 3700, lvl: 11, col: 0x5ad0c0, len: 1.4, armor: 1, quake: 1, desc: 'Who fights with an anchor? You do. Nothing hits harder for its price.' },
+  volts:   { name: 'Thunder Fangs', style: 'dual', dmg: 1.2, spd: 1.4, reach: 2.35, guard: .95, brk: 1, cost: 4400, lvl: 12, col: 0xffee5a, len: .85, fx: 'chain', amb: 'bolt', desc: 'Two bolts of lightning. Sparks jump over to a second enemy.' },
+  trident: { name: 'Sea Trident', style: 'spear', dmg: 1.5, spd: 1.12, reach: 3.6, guard: 1.2, brk: 1.4, kb: .55, cost: 5200, lvl: 13, col: 0x4ab4ff, len: 1.65, crit: .06, desc: 'The barbs hold them close, so your combos do not push them away.' },
+  dawn:    { name: 'Dawnbringer', style: 'sword', dmg: 1.58, spd: 1.16, reach: 2.8, guard: 1.2, brk: 1.3, cost: 6400, lvl: 15, col: 0xffdf7a, len: 1.25, fx: 'burn', amb: 'light', leech: .08, desc: 'A blade of sunlight. Burns them and heals you.' },
+  moon:    { name: 'Blood Moon', style: 'great', dmg: 1.7, spd: 1.08, reach: 3.4, guard: 1.1, brk: 1.5, cost: 8000, lvl: 17, col: 0xff2a50, len: 1.5, fx: 'bleed', amb: 'void', leech: .14, desc: 'A scythe with two blades. They bleed, and you drink it.' },
+  slayer:  { name: 'Dragon Slayer', style: 'great', dmg: 2.15, spd: .84, reach: 3.75, guard: 1.5, brk: 3, kb: 1.2, cost: 11000, lvl: 20, col: 0xff5a1a, len: 1.95, fx: 'burn', amb: 'fire', armor: 1, quake: 1, desc: 'Too big to be called a sword. Burns, breaks guards and shakes the arena.' },
 };
 export const WLIST = Object.keys(WEAPONS);
 
@@ -72,10 +93,31 @@ export const MOVES = {
   XN: M('tail', [.16, .34, .42, .74], 16, { w: 2, arc: 110, lg: 12, kb: 2, up: 12.5, rag: 1.5, r: 1.1, chase: 1, name: 'Dragon Tail', boom: 1 }),
   XO: M('spin', [.12, .28, .5, .76], 20, { w: 2, arc: 180, lg: 2, kb: 10, up: 6, rag: 1, r: 1.05, name: 'Razor Ring', boom: 1 }),
   XP: M('saw', [.10, .58, .62, .84], 6, { air: 1, n: 5, w: 2, arc: 120, hang: 1, lg: 6, kb: 6, up: -9, rag: 1.1, r: 1.05, name: 'Falling Moon' }),
-  XQ: M('ktor', [.08, .38, .44, .62], 5.5, { air: 1, kick: 1, n: 3, w: 2, arc: 180, hang: 1, lg: 14, kb: 9, up: 5, rag: 1, rr: 2.5, chase: 1, name: 'Sky Cyclone' }),
+  XQ: M('ktor', [.08, .38, .44, .62], 5.5, { air: 1, hop: 6.5, kick: 1, n: 3, w: 2, arc: 180, hang: 1, lg: 14, kb: 9, up: 5, rag: 1, rr: 2.5, chase: 1, name: 'Sky Cyclone' }),
   XR: M('iai', [.15, .30, .56, .86], 6, { w: 2, lg: 18, kb: .5, st: .75, arc: 180, r: 1.1, pierce: 1, thru: 1, chase: 1, name: 'Iaido' }),
   XS: M('kbike', [.06, .50, .56, .8], 4.5, { kick: 1, n: 5, w: 2, hop: 6.5, lg: 15, kb: 14, up: 5, rag: 1, rr: 2.4, chase: 1, name: 'Dragon Flight', boom: 1 }),
   XT: M('judge', [.28, .40, .62, .95], 14, { w: 2, lg: 7, kb: 2, up: 0, st: .7, name: 'Judgement', boom: 1 }),
+  // twenty more: out of the block and the parry, and one step further from many of the moves above
+  YA: M('bash', [.09, .18, .28, .48], 8, { st: .75, kb: 4, lg: 9, br: 40, name: 'Guard Bash' }),
+  YB: M('launch', [.15, .28, .36, .72], 14, { w: 2, kb: 1, up: 13.5, rag: 1.5, lg: 4, arc: 180, launch: 1, name: 'Uprising', boom: 1 }),
+  YC: M('kbreach', [.13, .23, .36, .6], 9, { kick: 1, w: 2, kb: 18, up: 2.5, rag: .8, lg: 7, rr: 2.5, name: 'Push Kick' }),
+  YD: M('clap', [.13, .22, .5, .8], 6, { w: 2, st: 1.2, kb: 2, lg: 4, arc: 110, name: 'Thunder Clap' }),
+  YE: M('toss', [.11, .27, .42, .7], 20, { w: 2, kb: -9, up: 8.5, rag: 1.3, lg: 11, rr: 2.3, kick: 1, name: 'Counter Throw' }),
+  YF: M('kdrill', [.12, .52, .58, .84], 4.5, { kick: 1, n: 5, w: 2, hop: 5.5, lg: 16, kb: 14, up: 5, rag: 1, rr: 2.5, chase: 1, name: 'Drill Kick', boom: 1 }),
+  YG: M('hurl', [.16, .26, .56, .86], 7, { w: 2, st: .6, kb: 4, lg: 3, name: 'Boomerang Blade' }),
+  YH: M('dive', [.24, .52, .62, .92], 20, { w: 2, hop: 9, lg: 14, kb: 3, up: -8, rag: 1.2, r: 1.1, chase: 1, name: 'Thunder Drop', boom: 1 }),
+  YI: M('hurri', [.12, .86, .92, 1.18], 4.2, { n: 7, w: 2, arc: 180, kb: 12, up: 7, rag: 1.1, lg: 12, keep: 7, r: 1.12, chase: 1, name: 'Hurricane', boom: 1 }),
+  YJ: M('ktor', [.12, .34, .46, .74], 12, { kick: 1, w: 2, hop: 5.5, arc: 110, lg: 12, kb: 9, up: 6, rag: 1, rr: 2.5, chase: 1, name: 'Crescent Kick', boom: 1 }),
+  YK: M('dive', [.2, .46, .56, .86], 20, { w: 2, hop: 8.5, lg: 15, kb: 5, up: -6, rag: 1.2, r: 1.1, chase: 1, name: 'Falling Star', boom: 1 }),
+  YL: M('kbreach', [.2, .3, .5, .8], 14, { kick: 1, w: 2, kb: 28, up: 3, rag: 1, lg: 11, rr: 2.5, chase: 1, name: 'Cannon Kick', boom: 1 }),
+  YM: M('iai', [.12, .28, .46, .76], 15, { w: 2, lg: 18, kb: 2, up: 6, rag: .9, arc: 180, r: 1.1, pierce: 1, thru: 1, chase: 1, name: 'Fire Trail', boom: 1 }),
+  YN: M('flurry', [.1, .95, 1, 1.25], 3, { n: 10, w: 2, arc: 100, lg: 5, kb: 10, up: 5, rag: 1, r: 1.35, chase: 1, name: 'Thousand Cuts', boom: 1 }),
+  YO: M('grave', [.16, .26, .56, .86], 8, { w: 2, kb: 1, up: 0, st: .6, lg: 2, name: 'Aftershock', boom: 1 }),
+  YP: M('kflash', [.1, .36, .44, .7], 14, { kick: 1, w: 2, hop: 10, lg: 5, kb: 2, up: 11.5, rag: 1.3, rr: 2.6, arc: 120, chase: 1, name: 'Rebound Kick', boom: 1 }),
+  YQ: M('spin', [.08, .38, .42, .62], 6.5, { hop: 6.5, n: 2, w: 2, arc: 180, hang: 1, lg: 17, kb: 2, up: 8, rag: .9, chase: 1, name: 'Swallow Cut', boom: 1 }),
+  YR: M('kguil', [.12, .34, .44, .68], 18, { air: 1, kick: 1, w: 2, hang: 1, lg: 10, kb: 3, up: -14, rag: 1.3, rr: 2.6, arc: 110, chase: 1, name: 'Star Crusher', boom: 1 }),
+  YS: M('judge', [.52, .66, .95, 1.3], 18, { w: 2, lg: 4, kb: 8, up: 8, rag: 1.3, r: 1.2, name: 'World Breaker', boom: 1 }),
+  YT: M('flurry', [.08, .82, .9, 1.15], 2.5, { n: 6, w: 2, arc: 180, lg: 8, kb: .5, st: .5, r: 1.2, chase: 1, name: 'Phantom Dance', boom: 1 }),
   // the parry: a short deflecting swing of its own button
   PA: M('parry', [.03, .24, .3, .44], 0, { ab: 1, still: 1, parry: 1 }),
   // answer to a parry
@@ -96,6 +138,7 @@ export const TREE = {
   KM: { n: 'KM', end: 'K3', H: 'KH' },
   CY: { l: 'CY', end: 'CYE', H: 'XO' },
   TH: { L: 'L3', H: 'XN', K: 'RH' },
+  RH: { K: 'YF', L: 'YG', H: 'YH' }, LH3: { H: 'YI', K: 'YJ' }, KT: { L: 'YK', K: 'YL' }, DH: { H: 'YM', L: 'YN' }, SL: { H: 'YO', K: 'YP' }, XC: { H: 'YS' }, XE: { L: 'YT' }, guard: { L: 'YA', H: 'YB', K: 'YC' },
   L4: { H: 'XA', K: 'XB' },
   H2: { H: 'XC', K: 'XD', L: 'XE' },
   K3: { H: 'XF', K: 'XG', L: 'XH' },
@@ -104,10 +147,11 @@ export const TREE = {
   DL: { L: 'L2', H: 'XR', K: 'SW', l: 'TH' },
   DK: { K: 'XS' },
   RP: { L: 'L3', H: 'XT', K: 'RH', l: 'CY' },
-  air: { L: 'A1', H: 'AH', K: 'AK' }, A: { L: 'A2', H: 'AH', K: 'AK' }, AA: { L: 'A3', H: 'AH', K: 'AK' }, AAA: { L: 'XP', H: 'AH', K: 'AK' }, AK: { K: 'XQ', H: 'AH' },
+  air: { L: 'A1', H: 'AH', K: 'AK' }, A: { L: 'A2', H: 'AH', K: 'AK' }, AA: { L: 'A3', H: 'AH', K: 'AK' }, AAA: { L: 'XP', H: 'AH', K: 'YR' }, AK: { K: 'XQ', H: 'AH', L: 'YQ' },
   dash: { L: 'DL', H: 'DH', K: 'DK' },
 };
-export const NEXT = { L1: 'L', L2: 'LL', L3: 'LLL', FL: 'FL', K1: 'K', K2: 'KK', KM: 'KM', SW: 'SW', H1: 'H', CY: 'CY', TH: 'TH', DL: 'DL', A1: 'A', A2: 'AA', A3: 'AAA', RP: 'RP', L4: 'L4', H2: 'H2', K3: 'K3', KH: 'KH', UP: 'UP', DK: 'DK', AK: 'AK', XI: 'UP', XN: 'UP', XK: 'A', XL: 'A' };
+export const NEXT = { L1: 'L', L2: 'LL', L3: 'LLL', FL: 'FL', K1: 'K', K2: 'KK', KM: 'KM', SW: 'SW', H1: 'H', CY: 'CY', TH: 'TH', DL: 'DL', A1: 'A', A2: 'AA', A3: 'AAA', RP: 'RP', L4: 'L4', H2: 'H2', K3: 'K3', KH: 'KH', UP: 'UP', DK: 'DK', AK: 'AK', XI: 'UP', XN: 'UP', XK: 'A', XL: 'A',
+  RH: 'RH', LLLH: 'LH3', KT: 'KT', DH: 'DH', AH: 'SL', XC: 'XC', XE: 'XE', YA: 'L', YB: 'UP', YD: 'L', YP: 'A', YQ: 'AA' };
 
 // Moves that have to be learned in the shop.
 export const LEARN = {
@@ -134,12 +178,27 @@ export const LEARN = {
   XH: { name: 'Shadow Cut', cost: 1250, lvl: 9, how: 'K K K L, or H K L', desc: 'Vanish and cut them from behind while they are still flying.' },
   XR: { name: 'Iaido', cost: 1500, lvl: 10, how: 'Dodge, L, H', desc: 'Draw and pass right through them. The cuts open a moment later.' },
   XT: { name: 'Judgement', cost: 2000, lvl: 12, how: 'Parry, L, H', desc: 'Call down lightning on whoever you just countered.' },
+  YB: { name: 'Uprising', cost: 360, lvl: 4, how: 'hold Block, H (keep H down to follow)', desc: 'Burst out of your guard and throw everyone around you up.' },
+  YE: { name: 'Counter Throw', cost: 480, lvl: 5, how: 'Parry, then K', desc: 'Grab whoever you just parried and throw them over your head.' },
+  YL: { name: 'Cannon Kick', cost: 500, lvl: 5, how: 'L L L K K', desc: 'A kick so hard that the air itself flies on and hits the next one. Needs Tornado Kick.' },
+  YG: { name: 'Boomerang Blade', cost: 580, lvl: 5, how: 'L L K L', desc: 'Throw your weapon. It cuts on the way out and on the way back.' },
+  YD: { name: 'Thunder Clap', cost: 660, lvl: 6, how: 'Parry, then H', desc: 'Clap so loud that everyone near you is stunned.' },
+  YK: { name: 'Falling Star', cost: 740, lvl: 6, how: 'L L L K L', desc: 'Dive after them, blade first. Needs Tornado Kick.' },
+  YO: { name: 'Aftershock', cost: 780, lvl: 6, how: 'Jump, H, H', desc: 'Three more waves roll out of the crater. Needs Meteor Slam.' },
+  YI: { name: 'Hurricane', cost: 880, lvl: 7, how: 'L L L H H', desc: 'Become a storm. You can walk while you spin. Needs Whirlwind.' },
+  YM: { name: 'Fire Trail', cost: 960, lvl: 7, how: 'Dodge, H, H', desc: 'Cut back through them and leave the floor burning behind you. Needs Reaper Dash.' },
+  YR: { name: 'Star Crusher', cost: 1100, lvl: 8, how: 'Jump, L L L K', desc: 'Kick them out of the sky, straight into the floor.' },
+  YH: { name: 'Thunder Drop', cost: 1300, lvl: 9, how: 'L L K H', desc: 'Leap after them and land together with a bolt of lightning.' },
+  YN: { name: 'Thousand Cuts', cost: 1800, lvl: 11, how: 'Dodge, H, L', desc: 'Cuts so fast that the air is full of them. Needs Reaper Dash.' },
+  YS: { name: 'World Breaker', cost: 2700, lvl: 14, how: 'H H H H', desc: 'Your weapon grows into a giant blade of light. Needs Earth Splitter.' },
+  YT: { name: 'Phantom Dance', cost: 3300, lvl: 16, how: 'H H L L', desc: 'Vanish, cut from five sides, and finish from above. Needs Cross Slash.' },
 };
 // What the combo list in the shop shows as free from the start.
 export const FREE = [
   ['Finisher', 'L L L L'], ['Blade Flurry', 'L L L, then mash L'], ['Strong Hit', 'hold H, let go'], ['Skybreaker', 'L L H (keep H down to follow)'], ['Crusher', 'L H or H H'],
   ['Roundhouse', 'L L K'], ['Head Hunter', 'K K K'], ['Sky Dance', 'Jump, L L L'], ['Dash Stab', 'Dodge, L'], ['Flying Kick', 'Dodge, K'], ['Riposte', 'Parry, then L'],
   ['Breach Kick', 'H H K, or L H K'], ['Comet Kick', 'L L L L K'], ['Blade Fountain', 'L L H L'], ['Sky Splitter', 'L L H K'], ['Dragon Flight', 'Dodge, K K'], ['Sky Cyclone', 'Jump, K K'],
+  ['Guard Bash', 'hold Block, L'], ['Push Kick', 'hold Block, K'], ['Drill Kick', 'L L K K'], ['Crescent Kick', 'L L L H K'], ['Rebound Kick', 'Jump, H, K'], ['Swallow Cut', 'Jump, K L'],
 ];
 
 // ---------- abilities ----------
@@ -173,6 +232,26 @@ export const ABILS = {
   rain:    { name: 'Blade Rain', cd: 15, cost: 2000, lvl: 12, desc: 'Sixteen swords fall from the sky onto your target.' },
   vortex:  { name: 'Black Hole', cd: 18, cost: 2600, lvl: 13, desc: 'Pulls everyone together, then blows up.' },
   ray:     { name: 'Sun Ray', cd: 19, cost: 3200, lvl: 15, desc: 'A beam of light that burns through everyone in line. Turn to aim it.' },
+  bola:    { name: 'Bola Throw', cd: 8, cost: 100, lvl: 1, desc: 'Two weights on a rope. Wraps around their legs and drops them.' },
+  smoke:   { name: 'Smoke Bomb', cd: 16, cost: 220, lvl: 2, desc: 'Nobody can see you while you stand in the smoke and do not attack. Lasts 6 seconds.' },
+  scream:  { name: 'Sonic Scream', cd: 9, cost: 280, lvl: 3, desc: 'A wall of sound that blows away everyone in front of you.' },
+  bull:    { name: 'Bull Rush', cd: 9, cost: 360, lvl: 3, desc: 'Lower your shoulder and run them into the wall.' },
+  totem:   { name: 'Healing Totem', cd: 20, cost: 440, lvl: 4, desc: 'Stay close to it and heal up to 35% in 8 seconds.' },
+  swap:    { name: 'Switcheroo', cd: 11, cost: 500, lvl: 4, desc: 'Trade places with an enemy and leave them dizzy.' },
+  icewall: { name: 'Ice Wall', cd: 14, cost: 560, lvl: 5, desc: 'Five pillars of ice rise in front of you and block the way for 6 seconds.' },
+  breath:  { name: 'Dragon Breath', cd: 12, cost: 720, lvl: 6, desc: 'Breathe fire over everyone in front of you. Turn to aim it.' },
+  disc:    { name: 'Moon Disc', cd: 10, cost: 800, lvl: 6, desc: 'A spinning disc that jumps from enemy to enemy, up to six times.' },
+  sentry:  { name: 'Spirit Orb', cd: 17, cost: 900, lvl: 7, desc: 'An orb flies beside you for 8 seconds and shoots whoever is closest.' },
+  clones:  { name: 'Shadow Clones', cd: 13, cost: 1050, lvl: 8, desc: 'Three shadows of you run at your target and cut from three sides.' },
+  arc:     { name: 'Chain Lightning', cd: 12, cost: 1150, lvl: 8, desc: 'One bolt that jumps on to everyone who stands close enough.' },
+  geyser:  { name: 'Lava Geysers', cd: 14, cost: 1300, lvl: 9, desc: 'Five times, the floor bursts open right under your target.' },
+  pact:    { name: 'Blood Pact', cd: 20, cost: 1450, lvl: 9, desc: 'Give up a fifth of your health. For 8 seconds you hit 35% harder and heal with every hit.' },
+  field:   { name: 'Time Bubble', cd: 16, cost: 1600, lvl: 10, desc: 'For 6 seconds, everyone else inside moves and attacks in slow motion.' },
+  spirits: { name: 'Spirit Swarm', cd: 14, cost: 1900, lvl: 11, desc: 'Eight wisps hunt down the enemies around you.' },
+  gravity: { name: 'Gravity Crush', cd: 17, cost: 2200, lvl: 12, desc: 'Lift everyone near you into the air, then smash them down.' },
+  undying: { name: 'Last Stand', cd: 26, cost: 2500, lvl: 13, desc: 'For 5 seconds nothing can knock you out.' },
+  colossus:{ name: 'Sword of Giants', cd: 18, cost: 2900, lvl: 14, desc: 'A sword as tall as a house falls from the sky. Keep moving if you see the ring.' },
+  shower:  { name: 'Meteor Shower', cd: 20, cost: 3800, lvl: 17, desc: 'Twelve burning rocks rain down around your target.' },
 };
 
 // Bots: health and damage compared to a player of the same level. They start weak and reach full strength at level 18.

@@ -20,16 +20,16 @@ P.grab = () => { if (!G.mobile && G.playing && !G.ui.open) { try { $('view').req
 P.bind = () => {
   const c = $('view');
   addEventListener('keydown', e => {
-    if (typing()) return; if (!G.playing) { if (e.code === 'Enter' && !G.ui.open) G.game.play(); return; } if (e.code === 'Tab' || e.code === 'Space') e.preventDefault(); if (e.repeat) return;
-    if (e.code === 'KeyB' || e.code === 'KeyN') return G.ui.toggle('shop'); if (e.code === 'Escape' || e.code === 'KeyP') { if (G.ui.open) { G.ui.close(); P.grab(); } else G.ui.toggle('menu'); return; } if (G.ui.open && !e.code.startsWith('Key')) return;
-    if (/^Digit[12345]$/.test(e.code)) P.ability(+e.code[5] - 1); else if (e.code === 'KeyC') P.lock(); else if (e.code === 'KeyV') P.view(); else if (e.code === 'KeyT') G.game.taunt(G.me, true); else if (e.code === 'Tab') $('board').classList.add('big'); else if (KEYS[e.code]) press(KEYS[e.code], true);
+    if (typing()) return; if (G.ui.open === 'emotes') { e.preventDefault(); if (!e.repeat) G.ui.emoKey(e.code); return; } if (!G.playing) { if (e.code === 'Enter' && !G.ui.open) G.game.play(); return; } if (e.code === 'Tab' || e.code === 'Space') e.preventDefault(); if (e.repeat) return;
+    if (e.code === 'Enter' && !G.ui.open) { e.preventDefault(); G.ui.say(true); return; } if (e.code === 'KeyB' || e.code === 'KeyN') return G.ui.toggle('shop'); if (e.code === 'Escape' || e.code === 'KeyP') { if (G.ui.open) { G.ui.close(); P.grab(); } else G.ui.toggle('menu'); return; } if (G.ui.open && !e.code.startsWith('Key')) return;
+    if (/^Digit[12345]$/.test(e.code)) P.ability(+e.code[5] - 1); else if (e.code === 'KeyC') P.lock(); else if (e.code === 'KeyV') P.view(); else if (e.code === 'KeyT' && !G.ui.open) G.ui.emotes(true); else if (e.code === 'Tab') $('board').classList.add('big'); else if (KEYS[e.code]) press(KEYS[e.code], true);
   });
   addEventListener('keyup', e => { if (KEYS[e.code]) press(KEYS[e.code], false); if (e.code === 'Tab') $('board').classList.remove('big'); });
   addEventListener('blur', P.reset); c.addEventListener('contextmenu', e => e.preventDefault());
-  c.addEventListener('mousedown', e => { if (G.mobile || !G.playing) return; if (G.ui.open) { G.ui.close(); P.grab(); return; } if (!locked()) { P.grab(); if (document.pointerLockElement !== undefined && !P.noLock) return; } e.preventDefault(); const k = MOUSE[e.button]; k === 'lock' ? P.lock() : k && press(k, true); });
+  c.addEventListener('mousedown', e => { if (G.mobile || !G.playing) return; if (G.ui.saying) G.ui.say(false); if (G.ui.open) { G.ui.close(); P.grab(); return; } if (!locked()) { P.grab(); if (document.pointerLockElement !== undefined && !P.noLock) return; } e.preventDefault(); const k = MOUSE[e.button]; k === 'lock' ? P.lock() : k && press(k, true); });
   addEventListener('mouseup', e => { const k = MOUSE[e.button]; if (k && k !== 'lock') press(k, false); });
   addEventListener('mousemove', e => { if (!locked()) return; const s = .0023 * G.save.set.sens; cam.yaw -= clamp(e.movementX, -250, 250) * s; cam.pitch = lim(cam.pitch + clamp(e.movementY, -250, 250) * s); P.lookT = G.time; });
-  document.addEventListener('pointerlockchange', () => { if (!locked()) { P.reset(); if (G.playing && !G.ui.open && !G.mobile && document.hasFocus()) G.ui.toggle('menu'); } }); document.addEventListener('pointerlockerror', () => { P.noLock = true; });
+  document.addEventListener('pointerlockchange', () => { if (!locked()) { P.reset(); if (G.ui.justSaid()) G.ui.say(false); else if (G.playing && !G.ui.open && !G.mobile && document.hasFocus()) G.ui.toggle('menu'); } }); document.addEventListener('pointerlockerror', () => { P.noLock = true; });
   addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); return; } if (G.playing && !G.ui.open) cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * .4, 2.4, 7); }, { passive: false });
   touch(c);
 };
@@ -43,7 +43,7 @@ function touch(c) {
   const drop = id => { const f = fingers.get(id); if (!f) return; fingers.delete(id); if (f.b) { f.b.classList.remove('dn'); if (f.b.dataset.k !== 'lock') press(f.b.dataset.k, false); } };
   P.dropTouch = () => { for (const id of [...fingers.keys()]) drop(id); stick.classList.remove('on'); P.joy = null; };
   c.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse' || !G.playing) return; e.preventDefault(); if (document.activeElement !== document.body) document.activeElement?.blur?.(); if (G.ui.open) { G.ui.close(); return; }
+    if (e.pointerType === 'mouse' || !G.playing) return; e.preventDefault(); if (document.activeElement !== document.body) document.activeElement?.blur?.(); if (G.ui.saying) { G.ui.say(false); return; } if (G.ui.open) { G.ui.close(); return; }
     const b = find(e.clientX, e.clientY); if (b) { const k = b.dataset.k; b.classList.add('dn'); fingers.set(e.pointerId, { b, x: e.clientX, y: e.clientY, far: false }); k === 'lock' ? P.lock() : press(k, true); return; }
     if (e.clientX < innerWidth * .45 && !P.joy) { P.joy = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0 }; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px'; stick.classList.add('on'); nub.style.transform = ''; } else fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, far: true });
   });
@@ -57,7 +57,7 @@ function touch(c) {
 
 // Phones zoom into the page on a double tap, a pinch or a tap on a text field, and then the game is stuck. This stops all of it.
 function noZoom() {
-  const stop = e => { if (e.cancelable) e.preventDefault(); }, calm = { passive: false }, ui = t => t.closest?.('.panel,#title,#top,#abils,#od'); for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, stop, calm);
+  const stop = e => { if (e.cancelable) e.preventDefault(); }, calm = { passive: false }, ui = t => t.closest?.('.panel,#title,#top,#abils,#od,#left,#emo'); for (const n of ['gesturestart', 'gesturechange', 'gestureend', 'dblclick']) document.addEventListener(n, stop, calm);
   document.addEventListener('touchstart', e => { if (e.touches.length > 1 && !G.playing || G.playing && !ui(e.target)) stop(e); }, calm); document.addEventListener('touchmove', e => { if (e.touches.length > 1 || G.playing && !e.target.closest?.('.panel')) stop(e); }, calm);
   let last = 0; document.addEventListener('touchend', e => { const n = performance.now(), quick = n - last < 400; last = n; if (!quick || e.target.matches?.('input')) return; stop(e); if (ui(e.target)) e.target.closest('button')?.click(); }, calm);
   // if the browser zoomed anyway, ask it to go back
@@ -79,7 +79,7 @@ P.camera = dt => {
   else if (t) { const y = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z); if (t.pos.distanceTo(f.pos) > 1) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * 7)); cam.pitch = lerp(cam.pitch, first ? .12 : .2, 1 - Math.exp(-dt * 2)); }
   else if (foe && (first || calm > .25)) { foe.mid(a); const y = Math.atan2(a.x - f.pos.x, a.z - f.pos.z), d = Math.hypot(a.x - f.pos.x, a.z - f.pos.z), k = first ? calm > .15 ? 9 : 3.5 : G.mobile ? 4 : 2.2; if (d > .6) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * k)); if (first) cam.pitch = lerp(cam.pitch, clamp(Math.atan2(f.pos.y + 2.05 - a.y - .35, Math.max(1.1, d)), -.75, .7), 1 - Math.exp(-dt * 5)); }
   else if (G.mobile && calm > .5 && !f.dead && P.joy && P.joy.dy < .6) cam.yaw -= P.joy.dx * .8 * (1 - Math.exp(-dt * 1.8));
-  const aspect = innerWidth / innerHeight, tall = aspect < 1, want1 = first && !f.dead && !f.body.rag && !f.gone && f.body.blend < .55; cam.fp = clamp(cam.fp + (want1 ? dt * 5 : -dt * 4)); if (first && want1 && !cam.was1) cam.fp = Math.max(cam.fp, .02); cam.was1 = want1; const fp = cam.fp * cam.fp * (3 - 2 * cam.fp);
+  const aspect = innerWidth / innerHeight, tall = aspect < 1, want1 = first && !f.dead && !f.body.rag && !f.gone && f.st !== 'emo' && f.body.blend < .55; cam.fp = clamp(cam.fp + (want1 ? dt * 5 : -dt * 4)); if (first && want1 && !cam.was1) cam.fp = Math.max(cam.fp, .02); cam.was1 = want1; const fp = cam.fp * cam.fp * (3 - 2 * cam.fp);
   const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   // over the shoulder
   if (fp < 1) {
