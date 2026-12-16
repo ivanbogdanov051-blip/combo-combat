@@ -4,6 +4,7 @@ import './arena.js';
 import './fx.js';
 import './audio.js';
 import './combat.js';
+import './abilities.js';
 import './game.js';
 import './net.js';
 import './bots.js';

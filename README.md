@@ -16,11 +16,12 @@ To play with others, put this folder on any static host such as GitHub Pages. Ev
 | W A S D | Move |
 | Left click / J | Light attack (L) |
 | Right click / K | Heavy attack (H), hold to charge |
-| E / L | Kick (K), goes through blocks |
-| F or Q | Block. Press it right before a hit to parry |
+| E / L | Kick (K), gets through blocks at half strength |
+| F | Hold to block. Stops weapons, takes most out of abilities, and wears down your guard bar |
+| Q | Parry. Press it right before any hit to take no damage and stun the attacker. Missing it leaves you open for a moment |
 | Shift | Dodge. While stunned: break out (needs both dodge charges) |
 | Space | Jump |
-| 1 2 3 | Abilities |
+| 1 to 5 | Abilities. There are 29, and you can equip five |
 | R | Overdrive, when the orange bar is full |
 | C | Lock on |
 | V | Switch between third person (over the shoulder) and first person. The mouse wheel moves the third person camera closer or further away |
@@ -51,8 +52,8 @@ On a phone the stick appears under your left thumb. A tap just beside a button s
 
 - `js/data.js`: every number in the game (weapons, moves, combo tree, abilities, prices)
 - `js/anim.js`: attack poses. `js/rig.js`: the character, inverse kinematics, ragdoll
-- `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries, abilities
+- `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries. `js/abilities.js`: most of the abilities
 - `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)
-- `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters
+- `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)
 
 Progress is saved in the browser.

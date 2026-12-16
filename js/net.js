@@ -7,7 +7,7 @@ import { MAXF } from './rig.js';
 
 const LIMIT = 10, TICK = 1 / 20, links = new Map(); let peer = null, door = null, joined = Date.now(), acc = 0, room = 'arena', shard = 1, tries = 0, gen = 0, doorT = 0;
 const N = G.net = { id: 'me' + Math.random().toString(36).slice(2, 8), state: 'offline', links };
-const doorId = () => `combo-combat-v1-${room}-${shard}`, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, n), nm = (v, a, b) => clamp(Number.isFinite(+v) ? +v : 0, a, b), col = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#8899aa';
+const doorId = () => `combo-combat-v2-${room}-${shard}`, txt = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e]/g, '').trim().slice(0, n), nm = (v, a, b) => clamp(Number.isFinite(+v) ? +v : 0, a, b), col = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#8899aa';
 const raw = (l, s) => { try { if (l.c.open) l.c.send(s); } catch { /* closing */ } };
 N.cast = m => { if (!links.size) return; const s = JSON.stringify(m); for (const l of links.values()) if (l.ok) raw(l, s); };
 N.to = (id, m) => { const l = links.get(id); if (l) raw(l, JSON.stringify(m)); };

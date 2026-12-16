@@ -55,6 +55,8 @@ export const MOVES = {
   A3: M('spin', [.08, .24, .30, .5], 6, { air: 1, n: 2, arc: 180, kb: 1.5, up: 7, hang: 1, name: 'Sky Dance' }),
   AH: M('slam', [.16, 1.6, .3, .42], 24, { air: 1, w: 2, arc: 180, r: 1.45, kb: 8, up: -14, rag: 1.2, slam: 1, name: 'Meteor Slam', boom: 1 }),
   AK: M('kfly', [.08, .34, .40, .6], 12, { air: 1, kick: 1, w: 2, lg: 13, kb: 13, up: 3, rag: .9, rr: 2.2, name: 'Dive Kick' }),
+  // the parry: a short deflecting swing of its own button
+  PA: M('parry', [.03, .24, .3, .44], 0, { ab: 1, still: 1, parry: 1 }),
   // answer to a parry
   RP: M('thrust', [.09, .22, .34, .56], 26, { w: 2, lg: 14, kb: 12, up: 4, rag: 1, name: 'Riposte' }),
 };
@@ -81,7 +83,7 @@ export const NEXT = { L1: 'L', L2: 'LL', L3: 'LLL', FL: 'FL', K1: 'K', K2: 'KK',
 // Moves that have to be learned in the shop.
 export const LEARN = {
   TH: { name: 'Piercing Rush', cost: 90, lvl: 1, how: 'L, then hold L', desc: 'Keep the button down after a hit to charge, let go to rush straight through everyone.' },
-  SW: { name: 'Leg Sweep', cost: 120, lvl: 1, how: 'L K', desc: 'Cuts their legs away. Blocking does not help.' },
+  SW: { name: 'Leg Sweep', cost: 120, lvl: 1, how: 'L K', desc: 'Cuts their legs away, even through a block.' },
   CY: { name: 'Cyclone', cost: 200, lvl: 2, how: 'L L, then hold L', desc: 'Spin for as long as you hold, then burst.' },
   KM: { name: 'Hundred Kicks', cost: 240, lvl: 2, how: 'K K, then mash K', desc: 'Kick faster than anyone can count.' },
   AH: { name: 'Meteor Slam', cost: 300, lvl: 3, how: 'Jump, H', desc: 'Crash down and crack the floor.' },
@@ -107,7 +109,30 @@ export const ABILS = {
   meteor:  { name: 'Comet Drop', cd: 14, cost: 1300, lvl: 7, desc: 'Leap up high and come down burning on your target.' },
   flurry:  { name: 'Phantom Flurry', cd: 15, cost: 1800, lvl: 9, desc: 'Strike one enemy eight times from all sides.' },
   storm:   { name: 'Storm Call', cd: 18, cost: 2400, lvl: 11, desc: 'Lightning hits the three nearest enemies.' },
+  fan:     { name: 'Dagger Fan', cd: 6, cost: 120, lvl: 1, desc: 'Throw seven daggers that leave bleeding wounds.' },
+  fire:    { name: 'Fireball', cd: 7, cost: 200, lvl: 2, desc: 'A burning ball that explodes and sets enemies on fire.' },
+  dragon:  { name: 'Rising Dragon', cd: 8, cost: 300, lvl: 3, desc: 'A flaming uppercut that takes you and your enemies into the air.' },
+  wind:    { name: 'Second Wind', cd: 20, cost: 340, lvl: 3, desc: 'Heal 40% of your health over 4 seconds.' },
+  dash:    { name: 'Lightning Dash', cd: 7, cost: 420, lvl: 4, desc: 'Rush straight through enemies and shock them. Nothing can hit you on the way.' },
+  crush:   { name: 'Guard Crusher', cd: 9, cost: 480, lvl: 4, desc: 'One blow that breaks every block in front of you.' },
+  mine:    { name: 'Blast Mine', cd: 9, cost: 540, lvl: 5, desc: 'Leave a mine on the floor that blows up under the next enemy.' },
+  nova:    { name: 'Frost Nova', cd: 14, cost: 620, lvl: 5, desc: 'Freeze everyone around you for 1.5 seconds.' },
+  ward:    { name: 'Barrier', cd: 18, cost: 680, lvl: 6, desc: 'A shield that swallows the next 80 damage for up to 8 seconds.' },
+  lance:   { name: 'Frost Lance', cd: 8, cost: 760, lvl: 6, desc: 'A spear of ice for far targets. Slows them for 3 seconds.' },
+  venom:   { name: 'Venom Cloud', cd: 13, cost: 840, lvl: 7, desc: 'A poison cloud that hangs around for 5 seconds. Blocking does not help.' },
+  haste:   { name: 'Adrenaline', cd: 18, cost: 950, lvl: 7, desc: 'Run and attack a lot faster for 6 seconds.' },
+  thorns:  { name: 'Thorn Skin', cd: 17, cost: 1050, lvl: 8, desc: 'For 7 seconds, everyone who hits you takes half of it back.' },
+  twister: { name: 'Twister', cd: 12, cost: 1200, lvl: 8, desc: 'A whirlwind that hunts your target and throws people up.' },
+  orbit:   { name: 'Blade Halo', cd: 15, cost: 1400, lvl: 9, desc: 'Five blades circle around you for 6 seconds and cut whoever comes near.' },
+  drain:   { name: 'Life Drain', cd: 13, cost: 1500, lvl: 10, desc: 'Hold an enemy in place and drink their health.' },
+  vanish:  { name: 'Vanish', cd: 18, cost: 1700, lvl: 10, desc: 'Turn invisible for 5 seconds. Your next hit does 80% more damage.' },
+  rain:    { name: 'Blade Rain', cd: 15, cost: 2000, lvl: 12, desc: 'Sixteen swords fall from the sky onto your target.' },
+  vortex:  { name: 'Black Hole', cd: 18, cost: 2600, lvl: 13, desc: 'Pulls everyone together, then blows up.' },
+  ray:     { name: 'Sun Ray', cd: 19, cost: 3200, lvl: 15, desc: 'A beam of light that burns through everyone in line. Turn to aim it.' },
 };
+
+// Bots: health and damage compared to a player of the same level. They start weak and reach full strength at level 18.
+export const BOT = { hp: l => Math.min(1, .55 + l * .025), dmg: l => Math.min(1, .4 + l * .034), skill: l => Math.min(.85, .06 + l * .04) };
 
 // ---------- permanent upgrades ----------
 export const UPS = {

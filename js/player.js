@@ -3,8 +3,8 @@ import * as THREE from '../lib/three.js';
 import { G, V, clamp, lerp, angDiff, $, rand } from './core.js';
 
 const P = G.player = { joy: null }, held = {}, latch = {}, a = V(), look = V(0, 2, 0), cam = G.cam = { yaw: 0, pitch: .16, dist: 3.5, d: 3.5, fp: 0, y: 0, side: 0 };
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyJ: 'L', KeyK: 'H', KeyL: 'K', KeyE: 'K', KeyF: 'block', KeyQ: 'block', KeyR: 'od', KeyI: 'block' };
-const MOUSE = { 0: 'L', 2: 'H', 1: 'lock', 3: 'block', 4: 'block' };
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyJ: 'L', KeyK: 'H', KeyL: 'K', KeyE: 'K', KeyF: 'block', KeyQ: 'parry', KeyR: 'od', KeyI: 'block', KeyU: 'parry' };
+const MOUSE = { 0: 'L', 2: 'H', 1: 'lock', 3: 'block', 4: 'parry' };
 const press = (k, on) => { if (on) { held[k] = true; latch[k] = true; } else held[k] = false; }; P.press = press;
 P.reset = () => { for (const k in held) held[k] = false; for (const k in latch) latch[k] = false; P.dropTouch?.(); P.joy = null; };
 P.ability = i => { if (G.me) { G.me.inp.ab = i; P.abT = G.time; } };
@@ -22,7 +22,7 @@ P.bind = () => {
   addEventListener('keydown', e => {
     if (typing()) return; if (!G.playing) { if (e.code === 'Enter' && !G.ui.open) G.game.play(); return; } if (e.code === 'Tab' || e.code === 'Space') e.preventDefault(); if (e.repeat) return;
     if (e.code === 'KeyB' || e.code === 'KeyN') return G.ui.toggle('shop'); if (e.code === 'Escape' || e.code === 'KeyP') { if (G.ui.open) { G.ui.close(); P.grab(); } else G.ui.toggle('menu'); return; } if (G.ui.open && !e.code.startsWith('Key')) return;
-    if (/^Digit[123]$/.test(e.code)) P.ability(+e.code[5] - 1); else if (e.code === 'KeyC') P.lock(); else if (e.code === 'KeyV') P.view(); else if (e.code === 'KeyT') G.game.taunt(G.me, true); else if (e.code === 'Tab') $('board').classList.add('big'); else if (KEYS[e.code]) press(KEYS[e.code], true);
+    if (/^Digit[12345]$/.test(e.code)) P.ability(+e.code[5] - 1); else if (e.code === 'KeyC') P.lock(); else if (e.code === 'KeyV') P.view(); else if (e.code === 'KeyT') G.game.taunt(G.me, true); else if (e.code === 'Tab') $('board').classList.add('big'); else if (KEYS[e.code]) press(KEYS[e.code], true);
   });
   addEventListener('keyup', e => { if (KEYS[e.code]) press(KEYS[e.code], false); if (e.code === 'Tab') $('board').classList.remove('big'); });
   addEventListener('blur', P.reset); c.addEventListener('contextmenu', e => e.preventDefault());
@@ -66,7 +66,7 @@ function noZoom() {
 
 P.input = () => {                                            // once per frame, before the fighters move
   const f = G.me; if (!f) return; const I = f.inp, on = G.playing && !(G.ui.open && !G.mobile && !locked() && !Object.values(held).some(Boolean)), k = n => on && !!(held[n] || latch[n]); let x = (k('left') ? 1 : 0) - (k('right') ? 1 : 0), z = (k('up') ? 1 : 0) - (k('down') ? 1 : 0); if (P.joy && on) { x = -P.joy.dx; z = -P.joy.dy; const l = Math.hypot(x, z); if (l < .15) x = z = 0; else if (l > .8) { x /= l; z /= l; } } const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
-  const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); I.x = x * c + z * s; I.z = -x * s + z * c; for (const q of ['L', 'H', 'K', 'block', 'jump', 'dodge', 'od']) I[q] = k(q); if (I.ab >= 0 && G.time - (P.abT || 0) > .35) I.ab = -1;
+  const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); I.x = x * c + z * s; I.z = -x * s + z * c; for (const q of ['L', 'H', 'K', 'block', 'parry', 'jump', 'dodge', 'od']) I[q] = k(q); if (I.ab >= 0 && G.time - (P.abT || 0) > .35) I.ab = -1;
 };
 P.after = () => { for (const k in latch) latch[k] = false; };
 
@@ -74,7 +74,7 @@ P.after = () => { for (const k in latch) latch[k] = false; };
 const mid2 = V(), eye = V(), third = V(), q1 = new THREE.Quaternion(), ez = new THREE.Euler(0, 0, 0, 'YXZ');
 P.camera = dt => {
   const c = G.render.camera, f = G.me; if (!G.playing || !f) { const t = G.time * .07; look.lerp(a.set(0, 1.6, 0), 1 - Math.exp(-dt * 2)); c.position.set(Math.sin(t) * 14.5, 4.2 + Math.sin(t * 1.7) * 1.2, Math.cos(t) * 14.5); c.lookAt(look); G.focus = look; return; }
-  if (G.lock && (G.lock.dead || G.lock.gone || !G.fighters.has(G.lock.id) || G.lock.pos.distanceTo(f.pos) > 26)) { G.lock = null; G.ui.lockBtn?.(); } const t = G.lock, calm = G.time - (P.lookT || 0), first = G.save.set.view === 'first', foe = f.st === 'atk' && f.tgt && !f.tgt.dead ? f.tgt : null;
+  if (G.lock && (G.lock.dead || G.lock.gone || G.lock.hid || !G.fighters.has(G.lock.id) || G.lock.pos.distanceTo(f.pos) > 26)) { G.lock = null; G.ui.lockBtn?.(); } const t = G.lock, calm = G.time - (P.lookT || 0), first = G.save.set.view === 'first', foe = f.st === 'atk' && f.tgt && !f.tgt.dead ? f.tgt : null;
   if (f.dead && G.killer && !G.killer.dead && G.time - f.deadT > 1.2) { G.killer.mid(a); const y = Math.atan2(a.x - f.pos.x, a.z - f.pos.z); cam.yaw += angDiff(cam.yaw, y) * Math.min(1, dt * 1.5); }
   else if (t) { const y = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z); if (t.pos.distanceTo(f.pos) > 1) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * 7)); cam.pitch = lerp(cam.pitch, first ? .12 : .2, 1 - Math.exp(-dt * 2)); }
   else if (foe && (first || calm > .25)) { foe.mid(a); const y = Math.atan2(a.x - f.pos.x, a.z - f.pos.z), d = Math.hypot(a.x - f.pos.x, a.z - f.pos.z), k = first ? calm > .15 ? 9 : 3.5 : G.mobile ? 4 : 2.2; if (d > .6) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * k)); if (first) cam.pitch = lerp(cam.pitch, clamp(Math.atan2(f.pos.y + 2.05 - a.y - .35, Math.max(1.1, d)), -.75, .7), 1 - Math.exp(-dt * 5)); }

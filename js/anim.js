@@ -55,6 +55,9 @@ const A = {
   ktor: { w: { hip: [0, .8, 0], hr: [.1, -.7, 0], fR: [-.25, .4, -.3] }, s: { hip: [0, 1, 0], hr: [-.2, 0, .45], fR: [-.65, 1.15, .45], fL: [.12, .4, -.25], pR: -1, spin: 1 }, e: { hip: [0, .95, 0], hr: [-.2, 0, .4], fR: [-.6, 1.05, .5], fL: [.12, .3, -.15], pR: -1, spin: 2 } },
   ksweep: { w: { hip: [0, .6, 0], hr: [.3, -.6, 0], c: [.3, 0, 0], fR: [-.45, .14, -.2] }, s: { hip: [0, .46, 0], hr: [.35, 0, 0], c: [.3, 0, 0], fR: [-.5, .13, .62], fL: [.2, .07, -.05], spin: .5 }, e: { hip: [0, .5, 0], hr: [.3, .2, 0], c: [.3, 0, 0], fR: [-.2, .13, .78], fL: [.2, .07, -.05], spin: 1 } },
   kfly: { w: { hip: [0, .95, 0], hr: [-.1, 0, 0], c: [.4, 0, 0], fR: [-.1, .75, .1], fL: [.12, .6, -.1] }, s: { hip: [0, .95, 0], hr: [-.75, 0, 0], c: [.5, 0, 0], fR: [-.06, 1.0, .84], fL: [.12, .55, .05], pR: -1.3, pL: .6 }, e: { hip: [0, .95, 0], hr: [-.75, 0, 0], c: [.5, 0, 0], fR: [-.06, .98, .84], fL: [.12, .5, .05], pR: -1.3, pL: .6 } },
+  // parry: sweeps the weapon or forearm up and across
+  parry: { w: { hip: [0, .8, -.02], c: [.08, -.35, 0], R: [-.34, -.02, .42], b: [.95, .25, .3] }, s: { ...lunge, hip: [0, .82, .04], c: [.05, .25, 0], R: [-.1, .24, .56], b: [.7, .75, .15] }, e: { ...lunge, hip: [0, .86, .04], c: [-.08, .6, 0], R: [.14, .42, .46], b: [.3, 1, -.35] } },
+  parryF: { w: { hip: [0, .8, -.02], c: [.1, .35, 0], L: [.4, -.04, .34], R: [-.16, .18, .26] }, s: { ...lunge, hip: [0, .82, .04], c: [.08, -.15, 0], L: [.16, .28, .56] }, e: { ...lunge, hip: [0, .86, .04], c: [0, -.55, 0], L: [-.12, .4, .48] } },
   // abilities
   stomp: { w: { hip: [0, .95, 0], hr: [-.25, 0, 0], c: [-.1, 0, 0], fR: [-.14, .85, .45], R: [-.5, .5, .1], L: [.5, .5, .1] }, s: { hip: [0, .8, .05], fR: [-.14, .4, .4] }, e: { hip: [0, .66, .06], hr: [.1, 0, 0], c: [.4, 0, 0], fR: [-.16, .07, .4], fL: [.2, .07, -.3], R: [-.5, -.3, .1], L: [.5, -.3, .1] } },
   roar: { w: { hip: [0, .7, 0], c: [.5, 0, 0], h: [.4, 0], R: [-.2, .05, .3], L: [.2, .05, .3] }, s: { hip: [0, .92, 0], c: [-.35, 0, 0], h: [-.5, 0], R: [-.6, .15, 0], L: [.6, .15, 0], b: [-.5, .9, .2] }, e: { hip: [0, .92, 0], c: [-.4, 0, 0], h: [-.55, 0], R: [-.62, .2, -.05], L: [.62, .2, -.05], b: [-.5, .9, .2] } },
@@ -66,7 +69,7 @@ const STYLE = {
   sword: { l1: 'cutR', l2: 'cutL', l3: 'down', l4: 'spin', h1: 'down', h2: 'cutR', launch: 'rise', flurry: ['flurA', 'flurB'], thrust: 'stab', spin: 'spin', slam: 'slam' },
   dual: { l1: 'cutR', l2: 'cutLL', l3: 'cross', l4: 'spin', h1: 'cross', h2: 'cross', launch: 'rise', flurry: ['flurD'], thrust: 'stab', spin: 'spin', slam: 'slam' },
   great: { l1: 'cutR', l2: 'cutL', l3: 'down', l4: 'spin', h1: 'down', h2: 'cutR', launch: 'rise', flurry: ['flurA', 'flurB'], thrust: 'stab', spin: 'spin', slam: 'slam' },
-  fist: { l1: 'jab', l2: 'cross2', l3: 'hook', l4: 'haym', h1: 'haym', h2: 'palm', launch: 'upper', flurry: ['flurF'], thrust: 'palm', spin: 'spin', slam: 'slamF' },
+  fist: { l1: 'jab', l2: 'cross2', l3: 'hook', l4: 'haym', h1: 'haym', h2: 'palm', launch: 'upper', flurry: ['flurF'], thrust: 'palm', spin: 'spin', slam: 'slamF', parry: 'parryF' },
 };
 export const LEFTY = { cutLL: 1, jab: 1, hook: 1, throw: 1 }, BOTH = { cross: 1, flurD: 1, flurF: 1, palm: 1, slamF: 1 };
 

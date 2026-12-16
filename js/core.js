@@ -6,7 +6,7 @@ export const G = {
   time: 0, fighters: new Map(), me: null, playing: false, slow: 0, owner: true, drawn: 0,
 };
 export const S = 1.2;                       // how tall the character is compared to the original one
-export const ARENA = 32, GRAV = 26;
+export const ARENA = 32, GRAV = 26, SLOTS = 5;
 export const clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const rand = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -24,11 +24,12 @@ G.after = (s, fn) => tasks.push({ t: G.time + s, fn });
 G.runTasks = () => { for (let i = tasks.length - 1; i >= 0; i--) if (tasks[i].t <= G.time) tasks.splice(i, 1)[0].fn(); };
 
 const DEF = {
-  name: 'Fighter' + (100 + Math.random() * 900 | 0), color: '#2fb8b0', xp: 0, lvl: 1, coins: 60, weapon: 'iron', owned: ['iron'], ups: {}, moves: {}, abils: {}, equip: [null, null, null],
-  kills: 0, deaths: 0, bestCombo: 0, bestStreak: 0, tips: 0,
+  name: 'Fighter' + (100 + Math.random() * 900 | 0), color: '#2fb8b0', xp: 0, lvl: 1, coins: 60, weapon: 'iron', owned: ['iron'], ups: {}, moves: {}, abils: {}, equip: [],
+  kills: 0, deaths: 0, bestCombo: 0, bestStreak: 0, tips2: 0,
   set: { quality: 'auto', vol: .7, music: true, sens: 1, shake: true, bots: 5, view: 'third' },
 };
 let saved = {}; try { saved = JSON.parse(localStorage.getItem('combo-combat') || '{}'); } catch { /* broken or blocked storage: start fresh */ }
 G.save = { ...DEF, ...saved, set: { ...DEF.set, ...saved.set } };
+G.save.equip = Array.from({ length: SLOTS }, (_, i) => G.save.equip[i] || null);
 G.store = () => { try { localStorage.setItem('combo-combat', JSON.stringify(G.save)); } catch { /* private mode */ } };
 export const xpNeed = l => 90 + (l - 1) * 55;
