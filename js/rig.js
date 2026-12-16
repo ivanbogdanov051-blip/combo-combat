@@ -39,12 +39,12 @@ export class Body {
     for (let i = 0; i < 4; i++) { f[i + 4] += (-f[i] * 190 - f[i + 4] * 15) * dt; f[i] += f[i + 4] * dt; }       // wobble after being hit: push x, push z, twist, drop
     const pw = Math.sin(yaw), cw = Math.cos(yaw), fx = clamp(f[0], -.9, .9), fz = clamp(f[1], -.9, .9);             // world push -> own space
     const lean = fx * pw + fz * cw, roll = fx * cw - fz * pw;
-    e.set(0, yaw + p[31], 0); rq.setFromEuler(e);
+    e.set(0, yaw + p[31], 0); rq.setFromEuler(e); if (p[32]) rq.multiply(q.setFromAxisAngle(d.set(1, 0, 0), p[32]));          // turn, then somersault around the hips
     L.p.set(p[0], p[1] - Math.abs(f[3]) * .2, p[2]);
     e.set(p[3] + lean * .35, p[4], p[5] - roll * .35); L.pq.setFromEuler(e);
     e.set(p[6] + lean * .6, p[7] + f[2] * .5, p[8] - roll * .6); L.tq.copy(L.pq).multiply(q.setFromEuler(e));
     e.set(p[9] + lean * .9, p[10], -roll * .7); L.hq.copy(L.tq).slerp(ID, .72).multiply(q.setFromEuler(e));
-    const W = (v, out) => out.copy(v).multiplyScalar(S).applyQuaternion(rq).add(pos);
+    const W = (v, out) => { out.copy(v); out.y -= .9; out.multiplyScalar(S).applyQuaternion(rq).add(pos); out.y += .9 * S; return out; };
     tc.set(0, .1, 0).applyQuaternion(L.pq).add(L.p).add(a.set(0, .27, 0).applyQuaternion(L.tq));
     W(L.p, J[0]);
     const T = (x, y, z, out) => W(d.set(x, y, z).applyQuaternion(L.tq).add(tc), out);

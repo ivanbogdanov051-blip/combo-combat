@@ -11,9 +11,9 @@ Object.assign(MOVES, {
 });
 
 // ---------- helpers ----------
-const fwd = (y, l = 1) => V(Math.sin(y) * l, 0, Math.cos(y) * l), ground = (x, z) => V(x, G.arena.floor(x, z), z), inside = p => { const r = Math.hypot(p.x, p.z); if (r > 30) { p.x *= 30 / r; p.z *= 30 / r; } return p; };
+export const fwd = (y, l = 1) => V(Math.sin(y) * l, 0, Math.cos(y) * l), ground = (x, z) => V(x, G.arena.floor(x, z), z), inside = p => { const r = Math.hypot(p.x, p.z); if (r > 30) { p.x *= 30 / r; p.z *= 30 / r; } return p; };
 // runs fn(dt, age) with every step of the game until the time is up or it returns false
-const during = (dur, fn, end) => { const t0 = G.time; let l = t0; const go = () => { const d = G.time - l, age = (l = G.time) - t0; if (age > dur || fn(d, age) === false) { end?.(); return; } G.after(0, go); }; G.after(0, go); };
+export const during = (dur, fn, end) => { const t0 = G.time; let l = t0; const go = () => { const d = G.time - l, age = (l = G.time) - t0; if (age > dur || fn(d, age) === false) { end?.(); return; } G.after(0, go); }; G.after(0, go); };
 const every = s => { let t = 0; return age => age >= t && (t = age + s, true); };
 const handOf = f => V(f.pos.x, 0, f.pos.z).addScaledVector(fwd(f.yaw), .7).setY((f.body.rag ? f.body.J[0].y : f.pos.y + 1.35)), aim = (f, t, p) => t && !t.dead ? t.mid(V()).sub(p).normalize() : fwd(f.yaw);
 const turnTo = d => new THREE.Quaternion().setFromUnitVectors(UP, d), others = (f, fn) => { for (const t of G.fighters.values()) if (t !== f && !t.dead && !t.gone) fn(t); };
@@ -22,7 +22,7 @@ const shoot = (f, p, dir, sp, life, r, see, hit) => during(life, (dt, age) => {
   p.addScaledVector(dir, sp * dt); see(p, age, dt); let who = null; others(f, t => { if (!who && t.mid(a).distanceTo(p) < r + .45) who = t; });
   if (who || Math.hypot(p.x, p.z) > 31.4 || p.y < G.arena.floor(p.x, p.z) + .05 || G.arena.cols.some(c => p.y < c.h && Math.hypot(p.x - c.x, p.z - c.z) < c.r)) { G.arena.smash(p, 1.6, f); hit(p, who); return false; }
 });
-const boom = (p, R, col, big = 1) => { F.ring(p, R * 1.5, col, .55); F.wave('dome', p, R, .4, col); F.ringDust(p, 20 * big, R * .8); F.light(a.copy(p).setY(p.y + 1.2), col, 150, .35); F.flare(a, col, 1.6 * big, .14); for (let i = 0; i < 12 * big; i++) F.chunk(p.x, p.y + .2, p.z, .2, 0x666c76, 8); G.render.shake(.45 * big, p); };
+export const boom = (p, R, col, big = 1) => { F.ring(p, R * 1.5, col, .55); F.wave('dome', p, R, .4, col); F.ringDust(p, 20 * big, R * .8); F.light(a.copy(p).setY(p.y + 1.2), col, 150, .35); F.flare(a, col, 1.6 * big, .14); for (let i = 0; i < 12 * big; i++) F.chunk(p.x, p.y + .2, p.z, .2, 0x666c76, 8); G.render.shake(.45 * big, p); };
 const aura = (f, col, dur, alive) => { const beat = every(.42); during(dur, (dt, age) => { if (f.dead || !alive()) return false; if (beat(age) && !(f === G.me && G.cam.fp > .5)) { const r = F.wave('dome', f.mid(a), 1.6, .6, col, null, .9); if (r) r.f = f; } }); };
 const cheer = (f, col, n = 34) => { f.mid(a); F.magic(a, n, col, .9, 3); F.ring(f.pos, 4, col, .5); F.wave('beam', f.pos, .9, .5, col); F.light(a, col, 90, .3); };
 

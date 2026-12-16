@@ -2,12 +2,12 @@
 import * as THREE from '../lib/three.js';
 import { G, S, GRAV, V, clamp, lerp, rand, angDiff } from './core.js';
 import { MOVES, TREE, NEXT, LEARN, WEAPONS, UPS, BOT } from './data.js';
-import { N, clip, attackPose, movePose, stunPose, dodgePose, LEFTY, BOTH } from './anim.js';
+import { N, clip, attackPose, movePose, stunPose, dodgePose, LEFTY, BOTH, SPINS } from './anim.js';
 import { Body, PER, MAXF } from './rig.js';
 import { weaponModel } from './weapons.js';
 
 const DEG = Math.PI / 180, a = V(), b = V(), c = V(), X = V(), Y = V(), Z = V(), m4 = new THREE.Matrix4(), tmp = new Float32Array(N), white = new THREE.Color(1, 1, 1);
-const FALLBACK = { SW: 'K1', KM: 'K3', KT: 'K3', KH: 'H1', LLLH: 'H1', DH: 'H1', AH: 'A3' };
+const FALLBACK = { SW: 'K1', KM: 'K3', KT: 'K3', KH: 'H1', LLLH: 'H1', DH: 'H1', AH: 'A3', XA: 'H1', XC: 'H1', XE: 'L1', XF: 'H1', XG: 'K1', XH: 'L1', XI: 'K1', XJ: 'H1', XM: 'K3', XN: 'H2', XR: 'H2', XT: 'UP' };
 // what the eyes must not see of their own body: head, upper arms, face
 const HIDE = { 1: 1, 2: 1, 3: 1, 5: 1 }, FP = [.3, .2], BACK = -.12, fq = new THREE.Quaternion();
 const TOK = { L: 'L', H: 'H', K: 'K' };
@@ -49,14 +49,14 @@ export class Fighter {
   timing(m) { const k = 1 / ((m.ab ? 1 : m.kick ? 1.12 : this.W.spd) * (this.od ? 1.12 : 1) * (this.hasteT > G.time && !m.parry ? 1.25 : 1)); return m.t.map(t => t * k); }
   // plays a move. Also called for other players when their message arrives
   start(id, o = {}) {
-    const m = MOVES[id]; if (!m) return; this.go('atk'); this.mv = m; this.mvId = id; this.mt = o.late || 0; this.T = this.timing(m); this.hits.clear(); this.sub = -1; this.charge = 0; this.holding = !!m.hold && (o.hold ?? true); this.released = !m.hold; this.n = (this.n || 0) + 1; this.sw = false; this.lv = 0; this.cl = clip(this.W.style, m.an, this.n); this.landed = false; this.fired = false; if (o.yaw !== undefined) this.yaw = o.yaw; if (!this.sim) this.holding = !!m.hold;
+    const m = MOVES[id]; if (!m) return; this.go('atk'); this.mv = m; this.mvId = id; this.mt = o.late || 0; this.T = this.timing(m); this.hits.clear(); this.sub = -1; this.charge = 0; this.holding = !!m.hold && (o.hold ?? true); this.released = !m.hold; this.n = (this.n || 0) + 1; this.sw = false; this.lv = 0; this.cl = clip(this.W.style, m.an, this.n); this.landed = false; this.ended = false; if (o.yaw !== undefined) this.yaw = o.yaw; if (!this.sim) this.holding = !!m.hold;
   }
   attack(id) {                                              // my own machine decides to attack
     if (!this.knows(id)) { id = FALLBACK[id]; if (!id || (id === 'A3' && this.str === 'AAA')) return false; }
-    const m = MOVES[id], t = G.combat.target(this, m.lg > 10 ? 9 : 6.5), i = this.inp, mag = Math.hypot(i.x || 0, i.z || 0); this.loops = this.mvId === id && m.loop || id === 'CY' && this.mvId === 'CY' ? this.loops + 1 : 0;
+    const m = MOVES[id], t = G.combat.target(this, m.chase ? 13 : m.lg > 10 ? 9 : 6.5), i = this.inp, mag = Math.hypot(i.x || 0, i.z || 0); this.loops = this.mvId === id && m.loop || id === 'CY' && this.mvId === 'CY' ? this.loops + 1 : 0;
     this.tgt = t; if (t) { t.mid(a); this.yaw = Math.atan2(a.x - this.pos.x, a.z - this.pos.z); } else { const q = G.player?.facing(this); if (q !== null && q !== undefined) this.yaw = q; else if (mag > .3) this.yaw = Math.atan2(i.x, i.z); else if (this === G.me && G.cam) this.yaw = G.cam.yaw; }
     this.start(id); this.str = NEXT[id] || '';
-    if (t) { const d = Math.hypot(a.x - this.pos.x, a.z - this.pos.z), fp = this === G.me && G.save.set.view === 'first', want = m.kick ? (fp ? 1.75 : 1.35) : fp ? clamp(this.W.reach * m.r - .25, 1.7, 2.3) : Math.min(1.9, this.W.reach * .62); this.lv = clamp((d - want) / Math.max(.09, this.T[0] + (this.T[1] - this.T[0]) * .3), 0, m.lg * 2.1); } else this.lv = m.lg * (mag > .3 ? 1 : .45);
+    if (t) { const d = Math.hypot(a.x - this.pos.x, a.z - this.pos.z), fp = this === G.me && G.save.set.view === 'first', want = m.kick ? (fp ? 1.75 : 1.35) : fp ? clamp(this.W.reach * m.r - .25, 1.7, 2.3) : Math.min(1.9, this.W.reach * .62); this.want = want; this.lv = clamp((d - want) / Math.max(.09, this.T[0] + (this.T[1] - this.T[0]) * .3), 0, m.lg * 2.1); } else this.lv = m.lg * (mag > .3 ? 1 : .45);
     if (m.hop && this.grounded) { this.vel.y = m.hop; this.grounded = false; } if (m.air && m.hang) this.vel.y = Math.max(this.vel.y, 1.5); if (m.slam) this.vel.y = Math.max(this.vel.y, 5);
     this.log(id); G.net.cast({ k: 'a', i: this.id, m: id, y: this.yaw }); return true;
   }
@@ -78,7 +78,7 @@ export class Fighter {
   // ---------- what the buttons mean right now ----------
   think(dt) {
     const i = this.inp, w = this.was, t = G.time, tap = k => { if (i[k] && !w[k]) { this.buf = { k, t }; this['dn' + k] = t; this.taps[k]?.push(t); this.taps[k]?.length > 6 && this.taps[k].shift(); } }; tap('L'); tap('H'); tap('K'); const jumped = i.jump && !w.jump, dod = i.dodge && !w.dodge; if (i.parry && !w.parry) this.wantP = t; const par = t - (this.wantP ?? -9) < .22 && t >= this.parryCd; Object.assign(w, { parry: i.parry, L: i.L, H: i.H, K: i.K, jump: i.jump, dodge: i.dodge });
-    const mash = k => this.taps[k].filter(q => t - q < .62).length >= 3 && t - this.taps[k].at(-1) < .3;
+    const mash = k => this.taps[k].filter(q => t - q < .68).length >= 4 && t - this.taps[k].at(-1) < .3;
     if (this.buf && t - this.buf.t > .38) this.buf = null;
     if (i.od && this.rage >= 100 && !this.od) { this.rage = 0; G.combat.overdrive(this); G.net.cast({ k: 'od', i: this.id }); }
     if (this.st === 'stun') { if (dod && this.stam >= 2) this.burst(); return; }
@@ -92,11 +92,11 @@ export class Fighter {
     if (jumped && (this.st === 'free' || (atk && this.mt > this.T[1]) || this.st === 'dodge')) { if (this.grounded) { this.go('free'); this.jump(); } else if (this.ups.air && !this.jumped2) { this.jumped2 = true; this.jump(); this.vel.y = 9; G.fx.ring(this.pos, 1.6, 0xbfe6ff, .35); } }
     if (i.ab >= 0 && i.ab !== null && (this.st === 'free' || ready)) { if (G.combat.useAbility(this, i.ab)) { i.ab = -1; return; } i.ab = -1; }
     if (ready) {
-      const air = !this.grounded && this.pos.y - G.arena.support(this.pos.x, this.pos.z, this.pos.y) > .5, dash = t - this.dodgeT < .42 && !air && !atk, s = air ? (/^A/.test(this.str) ? this.str : 'air') : dash ? 'dash' : /^A/.test(this.str) ? '' : this.str, node = TREE[s] || TREE[''], B = this.buf; let id = null;
+      const air = !this.grounded && this.pos.y - G.arena.support(this.pos.x, this.pos.z, this.pos.y) > .5, dash = t - this.dodgeT < .42 && !air && !atk, s = air ? (/^A/.test(this.str) || this.str === 'DK' && this.buf?.k === 'K' ? this.str : 'air') : dash ? 'dash' : /^A/.test(this.str) ? '' : this.str, node = TREE[s] || TREE[''], B = this.buf; let id = null;
       const heldL = i.L && t - (this.dnL || 0) > .17, heldK = i.K && t - (this.dnK || 0) > .17;
       if (B?.k === 'L' && this.ripT > t) { id = 'RP'; this.ripT = 0; }
       else if (atk && m.loop) { const k = this.mvId === 'FL' ? 'L' : 'K'; if (B && B.k !== k) id = node[B.k]; else if (t - (this.taps[k].at(-1) || 0) < .34 && this.loops < 6) id = this.mvId; else id = node.end; }
-      else if (atk && this.mvId === 'CY') id = i.L && this.loops < 5 ? 'CY' : node.end;
+      else if (atk && this.mvId === 'CY') id = B?.k === 'H' && this.knows(node.H) ? node.H : i.L && this.loops < 5 ? 'CY' : node.end;
       else if (B) { if (B.k === 'L' && node.m && mash('L')) id = node.m; else if (B.k === 'K' && node.n && mash('K') && this.knows(node.n)) id = node.n; else id = node[B.k] || (air ? null : TREE[''][B.k]); }
       else if (atk && heldL && node.l && this.knows(node.l)) id = node.l; else if (atk && heldK && node.k && this.knows(node.k)) id = node.k;
       if (id) { if (this.attack(id)) { this.buf = null; return; } this.buf = null; }
@@ -115,8 +115,8 @@ export class Fighter {
     // timers
     if (this.st === 'atk') {
       if (this.holding && this.mt >= this.T[0] * .92) { this.mt = this.T[0] * .92; this.charge = Math.min(1, this.charge + dt / .75); if (Math.random() < .6) { this.weaponTip(a); G.fx.suck(a, 2, this.W.col, .9); } if (this.charge >= 1 && !this.fullC) { this.fullC = true; G.sfx('full', p, .6); G.fx.flare(a, 0xffffff, 1.4, .15); } } else { this.mt += dt; this.fullC = false; }
-      if (!this.sw && this.mt >= this.T[0] - .03) { this.sw = true; G.sfx(m.kick ? 'kswing' : m.w > 1 ? 'swing2' : 'swing', p, .5 + this.charge * .4, rand(.92, 1.1) * this.W.spd); if (this.charge > .4) { G.fx.ring(p, 2 + this.charge * 1.6, this.W.col, .4); G.fx.dust(p, 8, 1, 4); } if (this.sim && m.launch && this.inp.H) { v.y = 12.6; this.grounded = false; this.follow = true; } }
-      if (this.sim && !m.ab) G.combat.strike(this, dt);
+      if (!this.sw && this.mt >= this.T[0] - .03) { this.sw = true; G.sfx(m.kick ? 'kswing' : m.w > 1 ? 'swing2' : 'swing', p, .5 + this.charge * .4, rand(.92, 1.1) * this.W.spd); if (this.charge > .4) { G.fx.ring(p, 2 + this.charge * 1.6, this.W.col, .4); G.fx.dust(p, 8, 1, 4); } if (this.sim && m.launch && this.inp.H) { v.y = 12.6; this.grounded = false; this.follow = true; } G.combat.fire(this, 's'); }
+      if (this.sim && !m.ab) G.combat.strike(this, dt); if (!this.ended && this.mt >= this.T[1]) { this.ended = true; G.combat.fire(this, 'e'); }
       if (this.mt >= this.T[3]) { if (!m.slam || this.landed) { this.endT = t; this.go('free'); } }
     } else if (this.st !== 'free') { this.stT -= dt; if (this.st === 'dodge') { if ((this.ghostT -= dt) < 0) { this.ghostT = .045; G.fx.ghost(this, this.color, .28); } } if (this.stT <= 0) { this.go('free'); this.broken = false; } }
     if (!this.sim) { this.follow2(dt); return; }
@@ -126,7 +126,7 @@ export class Fighter {
     else if (this.st === 'dodge') { const k = clamp(this.stT / .3); const s = 21 * (1 + this.up('step') * .8) * (.45 + k * .55); v.x = this.dx * s; v.z = this.dz * s; tx = v.x; tz = v.z; }
     else if (this.st === 'atk') {
       if (this.mt < this.T[0] && this.tgt && !this.tgt.dead) { this.tgt.mid(a); this.turn(Math.atan2(a.x - p.x, a.z - p.z), dt * 12); }
-      const on = this.mt < this.T[0] + (this.T[1] - this.T[0]) * (m.pierce ? 1 : .7), k = this.holding ? 0 : on ? 1 : 0; let s = this.lv * k * (m.pierce ? 1 + this.charge * 1.4 : 1); if (m.ab && m.still) s = 0; tx = Math.sin(this.yaw) * s; tz = Math.cos(this.yaw) * s; ac = on ? 260 : 45; if (m.keep) { tx = (i.x || 0) * m.keep; tz = (i.z || 0) * m.keep; } if (m.slam && !this.grounded) { ac = 20; tx = v.x * .9; tz = v.z * .9; }
+      const on = this.mt < this.T[0] + (this.T[1] - this.T[0]) * (m.pierce ? 1 : m.chase ? .9 : .7), k = this.holding ? 0 : on ? 1 : 0; if (m.chase && on && this.tgt && !this.tgt.dead && this.mvId !== 'XR') { this.tgt.mid(a); const x = a.x - p.x, z = a.z - p.z, left = this.T[0] + (this.T[1] - this.T[0]) * .3 - this.mt; this.turn(Math.atan2(x, z), dt * 14); const l = Math.hypot(x, z) || 1, tv = this.tgt.vel, away = (tv.x * x + tv.z * z) / l; this.lv = clamp((l - this.want) / Math.max(.07, left) + Math.max(0, away), 0, 36); if (this.mt > this.T[0] && a.y - p.y < -.2 && !this.grounded) v.y = Math.min(v.y, -5); } let s = this.lv * k * (m.pierce ? 1 + this.charge * 1.4 : 1); if (m.ab && m.still) s = 0; tx = Math.sin(this.yaw) * s; tz = Math.cos(this.yaw) * s; ac = on ? 260 : 45; if (m.keep) { tx = (i.x || 0) * m.keep; tz = (i.z || 0) * m.keep; } if (m.slam && !this.grounded) { ac = 20; tx = v.x * .9; tz = v.z * .9; }
     } else ac = this.st === 'stun' ? 22 : 40;
     const ddx = tx - v.x, ddz = tz - v.z, d = Math.hypot(ddx, ddz); if (d > 0) { const k = Math.min(1, ac * dt / d); v.x += ddx * k; v.z += ddz * k; }
     const g = this.st === 'atk' && m.hang ? 9 : this.st === 'atk' && m.slam ? (this.mt > this.T[0] ? 120 : 10) : GRAV; v.y -= g * dt; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
@@ -166,13 +166,13 @@ export class Fighter {
   stepAnim(dt) {
     const P = this.pose, B = this.body, t = G.time; if (B.rag) return; const s = this.st, style = this.W.style; this.blockK += ((this.block ? 1 : 0) - this.blockK) * Math.min(1, dt * 22);
     const cy = Math.cos(this.dyaw), sy = Math.sin(this.dyaw), sp = this.spd || 0, vx = sp > .2 ? this.vel.x / sp : 0, vz = sp > .2 ? this.vel.z / sp : 0;
-    const key = s === 'atk' ? 'a' + this.n : s; if (key !== this.key) { this.fromP.set(P); let q = this.fromP[31] % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; this.fromP[31] = q; this.fade = 1; this.fadeS = s === 'atk' ? (this.mv.loop || this.mvId === 'CY' ? 26 : 13) : s === 'stun' ? 18 : 9; this.key = key; }
+    const key = s === 'atk' ? 'a' + this.n : s; if (key !== this.key) { this.fromP.set(P); let q = this.fromP[31] % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; this.fromP[31] = q; this.fromP[32] -= Math.round(this.fromP[32] / (Math.PI * 2)) * Math.PI * 2; this.fade = 1; this.fadeS = s === 'atk' ? (this.mv.loop || this.mvId === 'CY' ? 26 : 13) : s === 'stun' ? 18 : 9; this.key = key; }
     movePose(tmp, { v: sp, lx: vx * cy - vz * sy, lz: vx * sy + vz * cy, ph: this.ph, air: !this.grounded, vy: this.vel.y, block: this.blockK, t: t + this.slot, style });
     if (s === 'atk') { if (this.mv.slam && this.landed) { P.set(this.cl.e); const k = clamp((this.mt - this.T[2] + .1) / .3); for (let i = 0; i < N; i++) P[i] = lerp(P[i], tmp[i], k); } else if (this.mv.slam && this.mt > this.T[0]) { const k = clamp((this.mt - this.T[0]) / .14); for (let i = 0; i < N; i++) P[i] = lerp(this.cl.w[i], this.cl.s[i], k); } else attackPose(P, this.cl, this.mt, this.T, tmp, this.mv.n); if (this.holding) { const j = this.charge * .02; P[14] += rand(-j, j); P[15] += rand(-j, j); P[1] -= this.charge * .05; } }
     else if (s === 'stun') stunPose(P, style, t, clamp(this.stT * 5), this.hx * cy - this.hz * sy, this.hx * sy + this.hz * cy, this.broken);
     else if (s === 'dodge') dodgePose(P, style, 1 - this.stT / .3, this.dx * cy - this.dz * sy, this.dx * sy + this.dz * cy); else P.set(tmp);
     if (this.fade > 0) { this.fade = Math.max(0, this.fade - dt * this.fadeS); const k = this.fade * this.fade * (3 - 2 * this.fade); for (let i = 0; i < N; i++) P[i] += (this.fromP[i] - P[i]) * k; }
-    this.dyaw += angDiff(this.dyaw, this.yaw) * Math.min(1, dt * 24); B.pose(P, this.pos, this.dyaw, dt);
+    if (this === G.me && G.cam.fp > .5) P[32] = 0; this.dyaw += angDiff(this.dyaw, this.yaw) * Math.min(1, dt * 24); B.pose(P, this.pos, this.dyaw, dt);
   }
   // First person: arms and weapon move up in front of the eyes and follow the look up and down.
   eyes() {
@@ -190,7 +190,7 @@ export class Fighter {
       const A = this.cl.a, col = this.od ? 0xffb040 : this.W.col, life = m.w > 1 ? .26 : .18;
       if (m.kick) { a.copy(J[14]); b.copy(J[13]).lerp(J[14], .35); c.subVectors(J[14], J[13]).normalize(); a.addScaledVector(c, .16); G.fx.trail(this.tr[2], b, a, this.od ? 0xffb040 : this.color, life); }
       else if (this.W.fist) { if (!LEFTY[A]) { b.copy(J[7]).lerp(J[8], .55); G.fx.trail(this.tr[0], b, a.subVectors(J[8], J[7]).multiplyScalar(.5).add(J[8]), col, life); } if (LEFTY[A] || BOTH[A]) { b.copy(J[4]).lerp(J[5], .55); G.fx.trail(this.tr[1], b, a.subVectors(J[5], J[4]).multiplyScalar(.5).add(J[5]), col, life); } }
-      else { const L = this.W.len * 1.18; if (!LEFTY[A]) G.fx.trail(this.tr[0], b.copy(J[8]).addScaledVector(B.bladeR, L * .25), a.copy(J[8]).addScaledVector(B.bladeR, L), col, life); if (this.wm[1] && (LEFTY[A] || BOTH[A] || A === 'spin')) G.fx.trail(this.tr[1], b.copy(J[5]).addScaledVector(B.bladeL, L * .25), a.copy(J[5]).addScaledVector(B.bladeL, L), col, life); }
+      else { const L = this.W.len * 1.18; if (!LEFTY[A]) G.fx.trail(this.tr[0], b.copy(J[8]).addScaledVector(B.bladeR, L * .25), a.copy(J[8]).addScaledVector(B.bladeR, L), col, life); if (this.wm[1] && (LEFTY[A] || BOTH[A] || SPINS[A])) G.fx.trail(this.tr[1], b.copy(J[5]).addScaledVector(B.bladeL, L * .25), a.copy(J[5]).addScaledVector(B.bladeL, L), col, life); }
     }
     if (this.W.fx === 'burn' && Math.random() < .35 && vis) { if (this.W.fist) { G.fx.fire(J[8], 1, .35); G.fx.fire(J[5], 1, .35); } else G.fx.fire(a.copy(J[8]).addScaledVector(B.bladeR, rand(.2, 1.2)), 1, .35); }
     if (this.W.fx === 'chain' && Math.random() < .06 && vis) { this.weaponTip(a); b.copy(J[8]).lerp(a, .5); G.fx.bolt(b, a, this.W.col, .02, .12); }

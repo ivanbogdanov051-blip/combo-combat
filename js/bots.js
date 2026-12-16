@@ -4,7 +4,8 @@ import { WEAPONS, WLIST, ABILS, COLORS, LEARN, BOT } from './data.js';
 
 const NAMES = ['Brakk', 'Vexa', 'Ironjaw', 'Nyx', 'Kessel', 'Mako', 'Rook', 'Sable', 'Grit', 'Ozzo', 'Talon', 'Hexa', 'Dune', 'Crag', 'Pyra', 'Zuko', 'Bolt', 'Wren', 'Goro', 'Lynx'];
 // combos as button lists: L H K taps, * keep the button down, m n mash, j jump, > wait for the launch
-const COMBOS = [[1, 'LLLL'], [1, 'LLH'], [1, 'LLK'], [1, 'LH'], [1, 'KKK'], [1, 'LK'], [2, 'LLLmmmmmmmm'], [2, 'H*'], [2, 'LLHjLLL'], [3, 'LL*'], [3, 'KKnnnnnn'], [3, 'L*L'], [3, 'KH'], [4, 'LKH'], [4, 'LLLK'], [4, 'LLLH'], [4, 'LLLmmmmmH'], [5, 'K*'], [5, 'LLHjLLLH'], [5, 'HK'], [5, 'HLLmmmmm']];
+const COMBOS = [[1, 'LLLL'], [1, 'LLH'], [1, 'LLK'], [1, 'LH'], [1, 'KKK'], [1, 'LK'], [2, 'LLLmmmmmmmm'], [2, 'H*'], [2, 'LLHjLLL'], [3, 'LL*'], [3, 'KKnnnnnn'], [3, 'L*L'], [3, 'KH'], [4, 'LKH'], [4, 'LLLK'], [4, 'LLLH'], [4, 'LLLmmmmmH'], [5, 'K*'], [5, 'LLHjLLLH'], [5, 'HK'], [5, 'HLLmmmmm'],
+  [2, 'HHK'], [2, 'LHH'], [2, 'LLHL'], [2, 'LLLLK'], [3, 'LKK'], [3, 'KKKK'], [3, 'LLHK'], [3, 'jKK'], [4, 'L*H'], [4, 'KHK'], [5, 'HHL'], [5, 'LLLLH'], [5, 'LL*H'], [5, 'KKKH'], [5, 'LLHjLLLL'], [6, 'KHH'], [6, 'HKL'], [6, 'L*HLLL']];
 let n = 0;
 const B = G.bots = {};
 // The level of a bot decides everything: health and damage (see BOT in data.js), how well it reacts, its weapon, combos and abilities.

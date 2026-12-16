@@ -24,7 +24,7 @@ C.strike = f => {
   const m = f.mv, T = f.T; if (m.slam || f.mt < T[0] || f.mt > T[1] + .02) return; const sub = Math.min(m.n - 1, Math.floor((f.mt - T[0]) / (T[1] - T[0]) * m.n)); if (sub !== f.sub) { f.sub = sub; f.hits.clear(); G.arena.smash(f.pos, 2.3, f); if (sub) G.sfx(m.kick ? 'kswing' : 'swing', f.pos, .35, rand(1.1, 1.4)); }
   const R = (m.kick ? m.rr : f.W.reach * m.r) + .45 + f.charge * .5;
   for (const t of G.fighters.values()) {
-    if (t === f || t.dead || t.gone || f.hits.has(t.id)) continue; t.mid(a); const dx = a.x - f.pos.x, dz = a.z - f.pos.z, d = Math.hypot(dx, dz); if (d > R || Math.abs(a.y - f.pos.y - 1.15) > 2) continue;
+    if (t === f || t.dead || t.gone || f.hits.has(t.id)) continue; t.mid(a); const dx = a.x - f.pos.x, dz = a.z - f.pos.z, d = Math.hypot(dx, dz); if (d > R || Math.abs(a.y - f.pos.y - 1.15) > (m.chase ? 2.6 : 2)) continue;
     if (d > .8 && Math.abs(angDiff(f.yaw, Math.atan2(dx, dz))) > m.arc * Math.PI / 180) continue; if (t.body.rag?.down && t.ragAge > .35 && !m.boom) continue;
     f.hits.add(t.id); const part = m.n > 1 && sub < m.n - 1, dir = part || d < .4 ? [Math.sin(f.yaw), Math.cos(f.yaw)] : [dx / d, dz / d];
     C.hit(f, t, f.mvId, { dir, ch: f.charge, part });
@@ -39,6 +39,10 @@ C.hit = (f, t, id, o = {}) => {
   const h = { k: 'h', t: t.id, a: f.id, m: id, d, x: dir[0] * kb, y: up, z: dir[1] * kb, r: big, s: m.st, c: crit ? 1 : 0, w: m.w, ki: m.kick ? 1 : 0, br: m.br || (m.w > 1 ? 26 : 10) * f.W.brk * (1 + ch), fx: m.fx || f.W.fx && f.W.fx !== 'chain' && !m.kick ? f.W.fx : '', ch, ub: o.ub || 0, ml: m.ab || o.ub ? 0 : 1, sl: m.slow || 0, fz: m.fz || 0, q: m.q || 0, gb: m.gb || 0 };
   f.follow = false; if (t.sim) C.receive(h); else G.net.to(t.owner, h);
 };
+
+// the extra show of a combo move when its strike starts (s) and ends (e), see combos.js
+export const SHOW = {};
+C.fire = (f, w) => SHOW[f.mvId]?.[w]?.(f, f.sim ? f.tgt : null);
 
 // ---------- what happens to the victim, decided on the victim's machine ----------
 C.receive = h => {

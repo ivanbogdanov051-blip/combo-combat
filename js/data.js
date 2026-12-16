@@ -17,7 +17,7 @@ export const WLIST = Object.keys(WEAPONS);
 
 // ---------- moves ----------
 // t: [strike starts, strike ends, next move may start, over]; d damage; r reach multiplier; arc half angle in degrees
-// st stun seconds; kb knock back; up knock up; rag: victim goes limp; lg: lunge speed; w: weight; n: number of hits inside the strike
+// st stun seconds; kb knock back; up knock up; rag: victim goes limp; lg: lunge speed; w: weight; n: number of hits inside the strike; boom: also hits people on the floor; chase: flies after a target that was thrown away
 const M = (an, t, d, o = {}) => ({ an, t, d, r: 1, arc: 65, st: .34, kb: 3.2, up: 0, lg: 5, w: 1, n: 1, ...o });
 export const MOVES = {
   L1: M('l1', [.10, .19, .24, .50], 7),
@@ -55,6 +55,27 @@ export const MOVES = {
   A3: M('spin', [.08, .24, .30, .5], 6, { air: 1, n: 2, arc: 180, kb: 1.5, up: 7, hang: 1, name: 'Sky Dance' }),
   AH: M('slam', [.16, 1.6, .3, .42], 24, { air: 1, w: 2, arc: 180, r: 1.45, kb: 8, up: -14, rag: 1.2, slam: 1, name: 'Meteor Slam', boom: 1 }),
   AK: M('kfly', [.08, .34, .40, .6], 12, { air: 1, kick: 1, w: 2, lg: 13, kb: 13, up: 3, rag: .9, rr: 2.2, name: 'Dive Kick' }),
+  // deep combos: what comes after the moves above. Their shock waves, cracks and lightning are in combos.js
+  XA: M('exec', [.22, .46, .56, .86], 25, { w: 2, hop: 6.5, lg: 15, kb: 4, up: -8, rag: 1.2, r: 1.1, chase: 1, name: 'Executioner', boom: 1 }),
+  XB: M('kcomet', [.12, .46, .54, .8], 7, { kick: 1, n: 3, w: 2, lg: 17, hop: 4.5, kb: 14, up: 5, rag: 1, rr: 2.5, arc: 80, chase: 1, name: 'Comet Kick', boom: 1 }),
+  XC: M('h1', [.26, .38, .6, .9], 14, { w: 2, kb: 5, up: 9, rag: 1, lg: 4, name: 'Earth Splitter', boom: 1 }),
+  XD: M('kbreach', [.2, .29, .5, .78], 17, { kick: 1, w: 2, kb: 25, up: 3.5, rag: 1, lg: 13, rr: 2.5, chase: 1, name: 'Breach Kick', boom: 1 }),
+  XE: M('xcut', [.17, .30, .5, .76], 12, { w: 2, kb: 7, up: 3, st: .5, lg: 13, chase: 1, name: 'Cross Slash', boom: 1 }),
+  XF: M('kguil', [.16, .44, .56, .84], 22, { kick: 1, w: 2, hop: 7, lg: 13, kb: 3, up: -7, rag: 1.3, rr: 2.5, chase: 1, name: 'Guillotine', boom: 1 }),
+  XG: M('kflash', [.12, .40, .50, .78], 18, { kick: 1, w: 2, hop: 6.5, lg: 8, kb: 2, up: 12.5, rag: 1.5, rr: 2.5, arc: 80, chase: 1, name: 'Flash Kick', boom: 1 }),
+  XH: M('l1', [.15, .27, .44, .68], 22, { w: 2, kb: 10, up: 5, rag: 1, lg: 5, arc: 100, chase: 1, name: 'Shadow Cut', boom: 1 }),
+  XI: M('kscoop', [.13, .24, .34, .64], 10, { kick: 1, w: 2, kb: 1.5, up: 12.5, rag: 1.5, rr: 2.5, lg: 8, name: 'Scoop Kick', boom: 1 }),
+  XJ: M('grave', [.24, .35, .58, .9], 10, { w: 2, kb: 1, up: 0, st: .6, lg: 5, name: 'Grave Breaker', boom: 1 }),
+  XK: M('fount', [.08, .46, .50, .74], 5, { n: 4, arc: 180, w: 2, hop: 10, lg: 4, kb: 1.5, up: 8, rag: 1.1, r: 1.05, name: 'Blade Fountain', boom: 1 }),
+  XL: M('kflash', [.10, .38, .44, .72], 15, { kick: 1, w: 2, hop: 11, lg: 5, kb: 2, up: 10, rag: 1.3, rr: 2.6, arc: 100, chase: 1, name: 'Sky Splitter', boom: 1 }),
+  XM: M('kwind', [.12, .62, .70, .94], 4.5, { kick: 1, n: 5, w: 2, arc: 180, lg: 5, kb: 11, up: 6, rag: 1, rr: 2.5, name: 'Windmill', boom: 1 }),
+  XN: M('tail', [.16, .34, .42, .74], 16, { w: 2, arc: 110, lg: 12, kb: 2, up: 12.5, rag: 1.5, r: 1.1, chase: 1, name: 'Dragon Tail', boom: 1 }),
+  XO: M('spin', [.12, .28, .5, .76], 20, { w: 2, arc: 180, lg: 2, kb: 10, up: 6, rag: 1, r: 1.05, name: 'Razor Ring', boom: 1 }),
+  XP: M('saw', [.10, .58, .62, .84], 6, { air: 1, n: 5, w: 2, arc: 120, hang: 1, lg: 6, kb: 6, up: -9, rag: 1.1, r: 1.05, name: 'Falling Moon' }),
+  XQ: M('ktor', [.08, .38, .44, .62], 5.5, { air: 1, kick: 1, n: 3, w: 2, arc: 180, hang: 1, lg: 14, kb: 9, up: 5, rag: 1, rr: 2.5, chase: 1, name: 'Sky Cyclone' }),
+  XR: M('iai', [.15, .30, .56, .86], 6, { w: 2, lg: 18, kb: .5, st: .75, arc: 180, r: 1.1, pierce: 1, thru: 1, chase: 1, name: 'Iaido' }),
+  XS: M('kbike', [.06, .50, .56, .8], 4.5, { kick: 1, n: 5, w: 2, hop: 6.5, lg: 15, kb: 14, up: 5, rag: 1, rr: 2.4, chase: 1, name: 'Dragon Flight', boom: 1 }),
+  XT: M('judge', [.28, .40, .62, .95], 14, { w: 2, lg: 7, kb: 2, up: 0, st: .7, name: 'Judgement', boom: 1 }),
   // the parry: a short deflecting swing of its own button
   PA: M('parry', [.03, .24, .3, .44], 0, { ab: 1, still: 1, parry: 1 }),
   // answer to a parry
@@ -70,15 +91,23 @@ export const TREE = {
   H: { H: 'H2', K: 'K3', L: 'L3' },
   K: { K: 'K2', H: 'KH', L: 'L2', k: 'KT' },
   KK: { K: 'K3', H: 'UP', L: 'L3', n: 'KM', k: 'KT' },
-  SW: { H: 'KH', L: 'L3', K: 'K3' },
+  SW: { H: 'KH', L: 'L3', K: 'XM' },
   FL: { m: 'FL', end: 'FLE', H: 'UP', K: 'RH' },
   KM: { n: 'KM', end: 'K3', H: 'KH' },
-  CY: { l: 'CY', end: 'CYE' },
-  TH: { L: 'L3', H: 'H2', K: 'RH' },
-  air: { L: 'A1', H: 'AH', K: 'AK' }, A: { L: 'A2', H: 'AH', K: 'AK' }, AA: { L: 'A3', H: 'AH', K: 'AK' }, AAA: { H: 'AH', K: 'AK' },
+  CY: { l: 'CY', end: 'CYE', H: 'XO' },
+  TH: { L: 'L3', H: 'XN', K: 'RH' },
+  L4: { H: 'XA', K: 'XB' },
+  H2: { H: 'XC', K: 'XD', L: 'XE' },
+  K3: { H: 'XF', K: 'XG', L: 'XH' },
+  KH: { K: 'XI', H: 'XJ' },
+  UP: { L: 'XK', K: 'XL' },
+  DL: { L: 'L2', H: 'XR', K: 'SW', l: 'TH' },
+  DK: { K: 'XS' },
+  RP: { L: 'L3', H: 'XT', K: 'RH', l: 'CY' },
+  air: { L: 'A1', H: 'AH', K: 'AK' }, A: { L: 'A2', H: 'AH', K: 'AK' }, AA: { L: 'A3', H: 'AH', K: 'AK' }, AAA: { L: 'XP', H: 'AH', K: 'AK' }, AK: { K: 'XQ', H: 'AH' },
   dash: { L: 'DL', H: 'DH', K: 'DK' },
 };
-export const NEXT = { L1: 'L', L2: 'LL', L3: 'LLL', FL: 'FL', K1: 'K', K2: 'KK', KM: 'KM', SW: 'SW', H1: 'H', CY: 'CY', TH: 'TH', DL: 'L', A1: 'A', A2: 'AA', A3: 'AAA', RP: 'LL' };
+export const NEXT = { L1: 'L', L2: 'LL', L3: 'LLL', FL: 'FL', K1: 'K', K2: 'KK', KM: 'KM', SW: 'SW', H1: 'H', CY: 'CY', TH: 'TH', DL: 'DL', A1: 'A', A2: 'AA', A3: 'AAA', RP: 'RP', L4: 'L4', H2: 'H2', K3: 'K3', KH: 'KH', UP: 'UP', DK: 'DK', AK: 'AK', XI: 'UP', XN: 'UP', XK: 'A', XL: 'A' };
 
 // Moves that have to be learned in the shop.
 export const LEARN = {
@@ -91,11 +120,26 @@ export const LEARN = {
   KT: { name: 'Tornado Kick', cost: 420, lvl: 4, how: 'L L L K, or K then hold K', desc: 'Three spinning kicks in the air.' },
   LLLH: { name: 'Whirlwind', cost: 520, lvl: 5, how: 'L L L H', desc: 'A triple spin that throws everyone away.' },
   DH: { name: 'Reaper Dash', cost: 600, lvl: 5, how: 'Dodge, H', desc: 'Cut through while dashing.' },
+  XC: { name: 'Earth Splitter', cost: 180, lvl: 2, how: 'H H H, or L H H', desc: 'Hit the floor so hard that it splits open in a line ahead of you.' },
+  XM: { name: 'Windmill', cost: 260, lvl: 3, how: 'L K K', desc: 'Spin on your hands and kick everyone around you. Needs Leg Sweep.' },
+  XG: { name: 'Flash Kick', cost: 340, lvl: 3, how: 'K K K K, not too fast', desc: 'A backflip that kicks them high into the air.' },
+  XN: { name: 'Dragon Tail', cost: 400, lvl: 4, how: 'L, hold L, then H', desc: 'Drag the weapon over the floor and swing it up. Needs Piercing Rush.' },
+  XI: { name: 'Scoop Kick', cost: 440, lvl: 4, how: 'K H K', desc: 'Picks them up from the floor so the combo goes on. Needs Axe Kick.' },
+  XE: { name: 'Cross Slash', cost: 560, lvl: 5, how: 'H H L, or L H L', desc: 'Two crossed cuts that fly off as a wave.' },
+  XA: { name: 'Executioner', cost: 640, lvl: 6, how: 'L L L L H', desc: 'Flip after the one you just threw and nail them to the ground.' },
+  XO: { name: 'Razor Ring', cost: 720, lvl: 6, how: 'L L, hold L, then H', desc: 'End the Cyclone with a ring of blades that spreads out. Needs Cyclone.' },
+  XF: { name: 'Guillotine', cost: 820, lvl: 7, how: 'K K K H, or H K H', desc: 'A somersault that comes down heel first.' },
+  XP: { name: 'Falling Moon', cost: 920, lvl: 7, how: 'Jump, L L L L', desc: 'Turn into a spinning saw and grind them down to the floor.' },
+  XJ: { name: 'Grave Breaker', cost: 1050, lvl: 8, how: 'K H H', desc: 'Ram your weapon into the floor and rock bursts out around it. Needs Axe Kick.' },
+  XH: { name: 'Shadow Cut', cost: 1250, lvl: 9, how: 'K K K L, or H K L', desc: 'Vanish and cut them from behind while they are still flying.' },
+  XR: { name: 'Iaido', cost: 1500, lvl: 10, how: 'Dodge, L, H', desc: 'Draw and pass right through them. The cuts open a moment later.' },
+  XT: { name: 'Judgement', cost: 2000, lvl: 12, how: 'Parry, L, H', desc: 'Call down lightning on whoever you just countered.' },
 };
 // What the combo list in the shop shows as free from the start.
 export const FREE = [
   ['Finisher', 'L L L L'], ['Blade Flurry', 'L L L, then mash L'], ['Strong Hit', 'hold H, let go'], ['Skybreaker', 'L L H (keep H down to follow)'], ['Crusher', 'L H or H H'],
   ['Roundhouse', 'L L K'], ['Head Hunter', 'K K K'], ['Sky Dance', 'Jump, L L L'], ['Dash Stab', 'Dodge, L'], ['Flying Kick', 'Dodge, K'], ['Riposte', 'Parry, then L'],
+  ['Breach Kick', 'H H K, or L H K'], ['Comet Kick', 'L L L L K'], ['Blade Fountain', 'L L H L'], ['Sky Splitter', 'L L H K'], ['Dragon Flight', 'Dodge, K K'], ['Sky Cyclone', 'Jump, K K'],
 ];
 
 // ---------- abilities ----------

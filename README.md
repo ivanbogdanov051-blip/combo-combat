@@ -45,6 +45,19 @@ On a phone the stick appears under your left thumb. A tap just beside a button s
 | L L L H, L L L K | Whirlwind *, Tornado Kick * |
 | Dodge, then L H or K | Dash Stab, Reaper Dash *, Flying Kick |
 | Parry, then L | Riposte |
+| L L L L H, L L L L K | Executioner *, Comet Kick |
+| H H H, H H K, H H L (L H works like H H) | Earth Splitter *, Breach Kick, Cross Slash * |
+| K K K H, K K K K, K K K L (H K works like K K K) | Guillotine *, Flash Kick *, Shadow Cut * |
+| K H K, K H H | Scoop Kick *, Grave Breaker * |
+| L L H L, L L H K (tap H) | Blade Fountain, Sky Splitter. Both carry you up for an air combo |
+| L K K | Windmill * |
+| L, hold L, then H | Dragon Tail * |
+| L L, hold L, then H | Razor Ring * |
+| Jump, L L L L | Falling Moon * |
+| Jump, K K | Sky Cyclone |
+| Dodge, L, H | Iaido * |
+| Dodge, K K | Dragon Flight |
+| Parry, L, H | Judgement * |
 
 \* learned in the shop. The bar at the bottom always shows what you can press next.
 
@@ -52,7 +65,7 @@ On a phone the stick appears under your left thumb. A tap just beside a button s
 
 - `js/data.js`: every number in the game (weapons, moves, combo tree, abilities, prices)
 - `js/anim.js`: attack poses. `js/rig.js`: the character, inverse kinematics, ragdoll
-- `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries. `js/abilities.js`: most of the abilities
+- `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries. `js/abilities.js`: most of the abilities. `js/combos.js`: the effects of the deep combos
 - `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)
 - `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)
 

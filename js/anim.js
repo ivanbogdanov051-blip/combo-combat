@@ -55,6 +55,23 @@ const A = {
   ktor: { w: { hip: [0, .8, 0], hr: [.1, -.7, 0], fR: [-.25, .4, -.3] }, s: { hip: [0, 1, 0], hr: [-.2, 0, .45], fR: [-.65, 1.15, .45], fL: [.12, .4, -.25], pR: -1, spin: 1 }, e: { hip: [0, .95, 0], hr: [-.2, 0, .4], fR: [-.6, 1.05, .5], fL: [.12, .3, -.15], pR: -1, spin: 2 } },
   ksweep: { w: { hip: [0, .6, 0], hr: [.3, -.6, 0], c: [.3, 0, 0], fR: [-.45, .14, -.2] }, s: { hip: [0, .46, 0], hr: [.35, 0, 0], c: [.3, 0, 0], fR: [-.5, .13, .62], fL: [.2, .07, -.05], spin: .5 }, e: { hip: [0, .5, 0], hr: [.3, .2, 0], c: [.3, 0, 0], fR: [-.2, .13, .78], fL: [.2, .07, -.05], spin: 1 } },
   kfly: { w: { hip: [0, .95, 0], hr: [-.1, 0, 0], c: [.4, 0, 0], fR: [-.1, .75, .1], fL: [.12, .6, -.1] }, s: { hip: [0, .95, 0], hr: [-.75, 0, 0], c: [.5, 0, 0], fR: [-.06, 1.0, .84], fL: [.12, .55, .05], pR: -1.3, pL: .6 }, e: { hip: [0, .95, 0], hr: [-.75, 0, 0], c: [.5, 0, 0], fR: [-.06, .98, .84], fL: [.12, .5, .05], pR: -1.3, pL: .6 } },
+  // deep combos. flip: somersaults in turns, forward is positive
+  exec: { w: { hip: [0, .72, 0], c: [.3, -.2, 0], R: [-.2, .5, -.1], b: [0, .6, -1], L: [.2, .5, 0] }, s: { hip: [0, .98, 0], c: [.1, 0, 0], R: [-.08, .64, 0], b: [0, .7, -.8], L: [.1, .62, .02], fL: [.14, .5, .12], fR: [-.14, .45, -.2], flip: .72 }, e: { hip: [0, .56, .05], c: [.7, 0, 0], R: [-.08, -.1, .6], b: [0, -.45, .85], L: [.1, -.1, .58], fL: [.22, .07, .4], fR: [-.2, .07, -.42], flip: 1 } },
+  xcut: { w: { ...coil, c: [-.1, -.8, 0], R: [-.5, .52, -.1], b: [-.5, .8, -.6], L: [.4, .3, .3] }, s: { ...lunge, c: [.2, .3, 0], R: [.2, -.1, .56], b: [.7, -.3, .7], L: [.4, .05, .2] }, e: { ...lunge, hip: [0, .74, .14], c: [.2, -.8, 0], R: [-.58, .34, .24], b: [-.9, .6, .1], L: [.5, .2, .1] } },
+  grave: { w: { hip: [0, .98, 0], c: [-.35, 0, 0], R: [-.1, .62, .24], b: [0, -1, .1], L: [.1, .62, .24], fR: [-.15, .3, -.2] }, s: { hip: [0, .8, .05], c: [.3, 0, 0], R: [-.08, .25, .52], b: [0, -1, .35], L: [.1, .25, .5] }, e: { hip: [0, .5, .02], c: [.75, 0, 0], R: [-.08, -.02, .52], b: [0, -.75, .7], L: [.1, 0, .5], fL: [.22, .07, .36], fR: [-.2, .07, -.4] } },
+  fount: { w: { hip: [0, .62, 0], c: [.3, -.5, 0], R: [-.52, -.25, .2], b: [-.7, -.3, .5], L: [.5, -.1, .2] }, s: { hip: [0, .95, 0], c: [.05, 0, 0], R: [-.58, .22, .2], b: [-.95, .1, .35], L: [.58, .22, .2], bl: [.95, .1, .35], fL: [.1, .2, .05], fR: [-.12, .35, -.2], spin: 1.5 }, e: { hip: [0, 1, 0], c: [-.15, 0, 0], R: [-.3, .62, .1], b: [-.5, 1, .1], L: [.42, .5, .1], bl: [.6, .9, .1], fL: [.1, .15, .05], fR: [-.12, .4, -.2], spin: 3 } },
+  tail: { w: { hip: [0, .6, 0], c: [.5, -.95, 0], R: [-.56, -.3, -.1], b: [-.5, -.6, -.7], L: [.3, .05, .4], fL: [.2, .07, .4], fR: [-.22, .07, -.42] }, s: { hip: [0, .7, .1], c: [.25, -.2, 0], R: [-.5, -.25, .38], b: [-.6, -.35, .75], L: [.45, .05, .1], spin: .45 }, e: { hip: [0, 1.02, .1], c: [-.4, .3, 0], R: [-.02, .64, .24], b: [.1, 1, -.1], L: [.45, -.3, -.2], fL: [.15, .07, .2], fR: [-.15, .2, -.25], spin: 1 } },
+  tailF: { w: { hip: [0, .58, 0], c: [.5, -.8, 0], R: [-.34, -.36, .1], L: [.14, .2, .34] }, s: { hip: [0, .75, .12], c: [.1, -.1, 0], R: [-.2, -.05, .5], spin: .45 }, e: { hip: [0, 1.04, .14], c: [-.35, .5, 0], R: [-.08, .64, .28], L: [.3, -.1, .1], fL: [.15, .07, .2], fR: [-.15, .3, -.2], spin: 1 } },
+  saw: { w: { hip: [0, .95, 0], c: [.3, 0, 0], R: [-.1, .5, .3], b: [0, .9, .4], L: [.12, .45, .3], fL: [.14, .42, .1], fR: [-.14, .42, .05] }, s: { hip: [0, .95, 0], c: [.45, 0, 0], R: [-.08, .22, .58], b: [0, .35, 1], L: [.1, .2, .56], bl: [0, .35, 1], fL: [.14, .5, .2], fR: [-.14, .5, .15], flip: 1.5 }, e: { R: [-.08, .12, .6], b: [0, .2, 1], flip: 3 } },
+  iai: { w: { hip: [0, .64, -.08], c: [.35, 1, 0], R: [.26, -.22, .22], b: [.55, .05, -1], L: [.32, -.25, .14], fL: [.2, .07, .4], fR: [-.22, .07, -.4] }, s: { hip: [0, .66, .2], c: [.3, 0, 0], R: [-.1, .1, .6], b: [.3, .05, 1], fL: [.18, .07, .5], fR: [-.2, .07, -.5] }, e: { hip: [0, .6, .16], c: [.3, -.95, 0], R: [-.63, .14, .1], b: [-.95, .1, -.3], L: [.4, -.2, .1] } },
+  judge: { w: { hip: [0, .98, 0], c: [-.2, 0, 0], h: [-.4, 0], R: [-.1, .64, .08], b: [0, 1, 0], L: [.45, .1, .1], fR: [-.14, .3, -.15] }, s: { ...lunge, h: [0, 0], c: [.1, 0, 0], R: [-.1, .45, .5], b: [0, .7, .7] }, e: { hip: [0, .62, .12], c: [.6, 0, 0], R: [-.06, -.2, .58], b: [0, -.5, .85], L: [.45, .05, -.2], fL: [.2, .07, .46], fR: [-.2, .07, -.44] } },
+  kcomet: { w: { hip: [0, .85, 0], hr: [.1, -.6, 0], c: [.4, 0, 0], fR: [-.1, .75, .1], fL: [.12, .5, -.15] }, s: { hip: [0, 1, 0], hr: [-.85, 0, 0], c: [.4, 0, 0], fR: [-.08, 1.05, .84], fL: [.14, .7, .3], R: [-.25, .1, .25], L: [.25, .1, .25], pR: -1.3, pL: .6, spin: 1 }, e: { fR: [-.08, 1, .84], spin: 2 } },
+  kbreach: { w: { hip: [.03, .94, -.1], hr: [-.25, 0, 0], c: [.35, 0, 0], fR: [-.1, 1.0, .25], pR: 0 }, s: { hip: [.03, .9, .16], hr: [-.4, .1, 0], c: [.1, -.3, 0], fR: [-.06, .98, .98], R: [-.45, -.1, -.1], L: [.45, .1, .1], pR: -1.4 }, e: { hip: [.03, .88, .2], fR: [-.06, .96, 1.02], fL: [.15, .07, -.15] } },
+  kguil: { w: { hip: [0, .7, 0], c: [.4, 0, 0], R: [-.5, .2, -.1], L: [.5, .2, -.1] }, s: { hip: [0, 1, 0], c: [.3, 0, 0], hr: [-.2, 0, 0], fR: [-.1, 1.15, .78], fL: [.13, .45, .1], pR: -.5, flip: .7 }, e: { hip: [0, .68, .14], hr: [.15, 0, 0], c: [.3, 0, 0], fR: [-.1, .12, .78], fL: [.15, .07, -.28], pR: 0, flip: 1 } },
+  kflash: { w: { hip: [0, .58, 0], c: [.5, 0, 0], R: [-.4, -.2, -.1], L: [.4, -.2, -.1] }, s: { hip: [0, 1, 0], hr: [-.2, 0, 0], c: [-.2, 0, 0], fR: [-.08, 1.0, .86], fL: [.12, .4, .25], R: [-.55, .3, 0], L: [.55, .3, 0], pR: -1.2, flip: -.28 }, e: { hip: [0, .85, 0], hr: [0, 0, 0], c: [.25, 0, 0], fR: [-.14, .3, .3], fL: [.14, .25, -.1], pR: 0, flip: -1 } },
+  kscoop: { w: { hip: [.03, .72, -.04], c: [.35, 0, 0], fR: [-.14, .16, -.5], pR: .6, R: [-.45, .1, 0], L: [.4, .2, .2] }, s: { hip: [.03, .8, .06], fR: [-.1, .16, .74], pR: -.5 }, e: { hip: [.03, .95, .04], hr: [-.4, 0, 0], c: [.15, 0, 0], fR: [-.06, 1.5, .62], pR: -.9 } },
+  kwind: { w: { hip: [0, .6, 0], c: [.5, 0, 0], R: [-.25, .3, .5], L: [.25, .3, .5], flip: .1 }, s: { hip: [0, .98, 0], c: [0, 0, 0], R: [-.22, .62, .12], L: [.22, .62, .12], fR: [-.8, .42, .1], fL: [.8, .42, -.1], pR: -.8, pL: -.8, flip: .5, spin: 1.5 }, e: { fR: [-.8, .5, -.1], fL: [.8, .5, .1], flip: .55, spin: 3 } },
+  kbike: { w: { hip: [0, .95, 0], hr: [-.6, 0, 0], c: [.5, 0, 0], fR: [-.1, .7, .3], fL: [.1, 1.0, .82], pR: 0, pL: -1.2 }, s: { fR: [-.08, 1.02, .84], fL: [.12, .7, .3], pR: -1.2, pL: 0 }, e: { fR: [-.1, .7, .3], fL: [.1, 1.0, .82], pR: 0, pL: -1.2 } },
   // parry: sweeps the weapon or forearm up and across
   parry: { w: { hip: [0, .8, -.02], c: [.08, -.35, 0], R: [-.34, -.02, .42], b: [.95, .25, .3] }, s: { ...lunge, hip: [0, .82, .04], c: [.05, .25, 0], R: [-.1, .24, .56], b: [.7, .75, .15] }, e: { ...lunge, hip: [0, .86, .04], c: [-.08, .6, 0], R: [.14, .42, .46], b: [.3, 1, -.35] } },
   parryF: { w: { hip: [0, .8, -.02], c: [.1, .35, 0], L: [.4, -.04, .34], R: [-.16, .18, .26] }, s: { ...lunge, hip: [0, .82, .04], c: [.08, -.15, 0], L: [.16, .28, .56] }, e: { ...lunge, hip: [0, .86, .04], c: [0, -.55, 0], L: [-.12, .4, .48] } },
@@ -67,16 +84,16 @@ const A = {
 // which animation each style uses for a move
 const STYLE = {
   sword: { l1: 'cutR', l2: 'cutL', l3: 'down', l4: 'spin', h1: 'down', h2: 'cutR', launch: 'rise', flurry: ['flurA', 'flurB'], thrust: 'stab', spin: 'spin', slam: 'slam' },
-  dual: { l1: 'cutR', l2: 'cutLL', l3: 'cross', l4: 'spin', h1: 'cross', h2: 'cross', launch: 'rise', flurry: ['flurD'], thrust: 'stab', spin: 'spin', slam: 'slam' },
+  dual: { l1: 'cutR', l2: 'cutLL', l3: 'cross', l4: 'spin', h1: 'cross', h2: 'cross', launch: 'rise', flurry: ['flurD'], thrust: 'stab', spin: 'spin', slam: 'slam', xcut: 'cross' },
   great: { l1: 'cutR', l2: 'cutL', l3: 'down', l4: 'spin', h1: 'down', h2: 'cutR', launch: 'rise', flurry: ['flurA', 'flurB'], thrust: 'stab', spin: 'spin', slam: 'slam' },
-  fist: { l1: 'jab', l2: 'cross2', l3: 'hook', l4: 'haym', h1: 'haym', h2: 'palm', launch: 'upper', flurry: ['flurF'], thrust: 'palm', spin: 'spin', slam: 'slamF', parry: 'parryF' },
+  fist: { l1: 'jab', l2: 'cross2', l3: 'hook', l4: 'haym', h1: 'haym', h2: 'palm', launch: 'upper', flurry: ['flurF'], thrust: 'palm', spin: 'spin', slam: 'slamF', parry: 'parryF', xcut: 'palm', grave: 'slamF', tail: 'tailF', iai: 'haym', judge: 'slamF' },
 };
-export const LEFTY = { cutLL: 1, jab: 1, hook: 1, throw: 1 }, BOTH = { cross: 1, flurD: 1, flurF: 1, palm: 1, slamF: 1 };
+export const LEFTY = { cutLL: 1, jab: 1, hook: 1, throw: 1 }, BOTH = { cross: 1, flurD: 1, flurF: 1, palm: 1, slamF: 1 }, SPINS = { spin: 1, fount: 1, saw: 1 };
 
 const cache = {};
 export function clip(style, an, n = 0) {     // the three poses of an attack for a fighting style, built once
   let a = STYLE[style][an] || an; if (Array.isArray(a)) a = a[n % a.length]; const id = style + a;
-  if (!cache[id]) { const c = A[a], w = mk(STANCE[style], c.w), s = mk(w, c.s), e = mk(s, c.e); for (const p of [w, s, e]) p[31] *= Math.PI * 2; cache[id] = { w, s, e, a }; }
+  if (!cache[id]) { const c = A[a], w = mk(STANCE[style], c.w), s = mk(w, c.s), e = mk(s, c.e); for (const p of [w, s, e]) { p[31] *= Math.PI * 2; p[32] *= Math.PI * 2; } cache[id] = { w, s, e, a }; }
   return cache[id];
 }
 const mixTo = (out, a, b, t) => { for (let i = 0; i < N; i++) out[i] = a[i] + (b[i] - a[i]) * t; };
@@ -85,11 +102,11 @@ const mixTo = (out, a, b, t) => { for (let i = 0; i < N; i++) out[i] = a[i] + (b
 export function attackPose(out, c, t, T, rest, hits = 1) {
   if (t < T[0]) { const k = t / T[0]; mixTo(out, rest, c.w, 1 - (1 - k) * (1 - k)); }
   else if (t < T[1]) {
-    let k = (t - T[0]) / (T[1] - T[0]); if (hits > 1 && /^flur|kbar/.test(c.a)) k = k * hits / 2 % 1;
+    let k = (t - T[0]) / (T[1] - T[0]); if (hits > 1 && /^flur|kbar|kbike/.test(c.a)) k = k * hits / 2 % 1;
     if (k < .5) mixTo(out, c.w, c.s, k * 2); else mixTo(out, c.s, c.e, k * 2 - 1);
   } else {
-    const hold = Math.min(T[2], T[1] + .1), k = clamp((t - hold) / (T[3] - hold)), end = c.e[31] - Math.round(c.e[31] / (Math.PI * 2)) * Math.PI * 2;
-    mixTo(out, c.e, rest, smooth(k)); out[31] = end * (1 - k);
+    const hold = Math.min(T[2], T[1] + .1), k = clamp((t - hold) / (T[3] - hold)), left = x => (x - Math.round(x / (Math.PI * 2)) * Math.PI * 2) * (1 - k);
+    mixTo(out, c.e, rest, smooth(k)); out[31] = left(c.e[31]); out[32] = left(c.e[32]);
   }
 }
 
