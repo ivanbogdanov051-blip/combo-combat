@@ -72,7 +72,7 @@ function state(q, from) {
 const flags = f => (f.block ? 1 : 0) | (f.grounded ? 2 : 0) | (f.body.rag ? 4 : 0) | (f.has('stone') ? 16 : 0) | (f.has('swift') ? 32 : 0) | (f.st === 'emo' ? 64 : 0);
 N.tick = dt => {
   acc += dt; doorT += dt; if (doorT > 12) { doorT = 0; for (const l of [...links.values()]) { if (l.ok && performance.now() - l.at > 14000) drop(l); } if (G.owner && peer?.open && !door) knock(gen); if (links.size) N.info(); } if (acc < TICK || !links.size) return; acc = Math.min(acc - TICK, TICK); for (const l of links.values()) l.n = Math.max(0, (l.n || 0) - 20);
-  const s = JSON.stringify({ k: 's', l: mine().filter(f => !f.dead).map(f => { const p = f.body.rag ? f.body.J[0] : f.pos, v = f.vel; return [f.id, r2(p.x), r2(p.y), r2(p.z), r2(v.x), r2(v.y), r2(v.z), r2(f.yaw), flags(f), Math.round(f.hp * 10) / 10, Math.round(f.guard)]; }) });
+  const s = JSON.stringify({ k: 's', l: mine().filter(f => !f.dead).map(f => { const p = f.sc?.show ? f.sc.home : f.body.rag ? f.body.J[0] : f.pos, v = f.vel; return [f.id, r2(p.x), r2(p.y), r2(p.z), r2(v.x), r2(v.y), r2(v.z), r2(f.yaw), flags(f), Math.round(f.hp * 10) / 10, Math.round(f.guard)]; }) });
   for (const l of links.values()) if (l.ok && !(l.c.dataChannel?.bufferedAmount > 60000)) raw(l, s);
 };
 addEventListener('pagehide', () => { try { door?.destroy(); peer?.destroy(); } catch { /* */ } });

@@ -1,6 +1,6 @@
 // Computer fighters. They press the same buttons as a player, so they can do exactly what you can do.
 import { G, V, rand, pick, clamp, angDiff } from './core.js';
-import { WEAPONS, WLIST, ABILS, COLORS, LEARN, BOT } from './data.js';
+import { WEAPONS, WLIST, ABILS, COLORS, LEARN, BOT, FINS, FLIST } from './data.js';
 import { randomWear } from './wardrobe.js';
 
 const NAMES = ['Brakk', 'Vexa', 'Ironjaw', 'Nyx', 'Kessel', 'Mako', 'Rook', 'Sable', 'Grit', 'Ozzo', 'Talon', 'Hexa', 'Dune', 'Crag', 'Pyra', 'Zuko', 'Bolt', 'Wren', 'Goro', 'Lynx'];
@@ -13,7 +13,7 @@ const B = G.bots = {};
 // The level of a bot decides everything: health and damage (see BOT in data.js), how well it reacts, its weapon, combos and abilities.
 const gear = lvl => {
   const moves = {}; for (const k in LEARN) moves[k] = LEARN[k].lvl < lvl; const ab = Object.keys(ABILS).filter(k => ABILS[k].lvl < lvl).sort(() => Math.random() - .5);
-  return { lvl, wear: randomWear(lvl), weapon: pick(WLIST.filter(w => WEAPONS[w].lvl <= lvl)), moves, equip: ab.slice(0, lvl < 4 ? 0 : clamp(Math.floor(lvl / 4), 1, 5)), ups: { power: clamp(Math.round((lvl - 5) * .4), 0, 8), vital: clamp(Math.round((lvl - 4) * .5), 0, 10), step: lvl > 8 ? 2 : 0, air: 0 } };
+  return { lvl, wear: randomWear(lvl), weapon: pick(WLIST.filter(w => WEAPONS[w].lvl <= lvl)), moves, fin: lvl > 7 && Math.random() < .5 ? pick(FLIST.filter(k => FINS[k].cost <= 1500 + lvl * 700)) : null, equip: ab.slice(0, lvl < 4 ? 0 : clamp(Math.floor(lvl / 4), 1, 5)), ups: { power: clamp(Math.round((lvl - 5) * .4), 0, 8), vital: clamp(Math.round((lvl - 4) * .5), 0, 10), step: lvl > 8 ? 2 : 0, air: 0 } };
 };
 const newLevel = () => Math.max(1, Math.round(G.save.lvl + rand(-3.4, 1.4))), skill = lvl => clamp(BOT.skill(lvl) + rand(-.03, .05), .05, .88);
 B.make = () => {
@@ -38,6 +38,7 @@ B.step = (f, dt) => {
   if (f.body.rag) { A.seq = []; if (f.ragAge > .7 && Math.random() < A.skill * .05) I.jump = true; I.x = I.z = 0; return; } if (f.st === 'stun') { A.seq = []; if (f.stam >= 2 && Math.random() < A.skill * .012) I.dodge = true; return; }
   // whom to fight: somebody near, rather not one who is already busy with two others
   if (t > A.next || !A.foe || A.foe.dead || A.foe.gone || A.foe.hid) { A.next = t + rand(1, 2.4); let bs = 1e9; A.foe = null; for (const q of G.fighters.values()) { if (q === f || q.dead || q.gone || q.hid || (q === G.me && (!G.playing || q.shop))) continue; let s = f.pos.distanceTo(q.pos) + rand(6) - (q.id === f.lastBy && t - f.lastHurt < 5 ? 7 : 0) + (q.hp / q.maxHp) * 4, busy = 0; for (const o of G.fighters.values()) if (o !== f && o.ai?.foe === q) busy++; s += busy * 5; if (s < bs) { bs = s; A.foe = q; } } }
+  const run = G.finish.danger(f); if (run) { A.seq = []; I.block = false; I.x = run.x; I.z = run.z; return; }
   const e = A.foe; if (!e) { I.x = I.z = 0; I.block = false; return; } const dx = e.pos.x - f.pos.x, dz = e.pos.z - f.pos.z, d = Math.hypot(dx, dz) || 1, nx = dx / d, nz = dz / d, down = !!e.body.rag?.down, reach = f.W.reach + .7;
   // defence: look at who is swinging at me
   A.t -= dt; if (A.guard > 0) { A.guard -= dt; I.block = A.guard > 0; I.x = I.z = 0; if (I.block) { if (f.block && d < reach && A.guard < .25 && Math.random() < A.skill * .09) { I[pick(['L', 'L', 'K', 'H'])] = true; A.hold = .03; } return; } }

@@ -74,6 +74,31 @@ On a phone the stick appears under your left thumb. A tap just beside a button s
 
 \* learned in the shop. The bar at the bottom always shows what you can press next.
 
+## Finishers
+
+Buy one in the shop under Finishers and equip it. Knock somebody out while you are in Overdrive, and the whole scene plays. Everybody in the arena sees it.
+
+- It uses up the Overdrive, and its damage does not fill the bar again.
+- Nobody can hurt you while it runs.
+- The shock at the end knocks back and damages everybody in range, and it can knock them out. Run, dodge or parry. A block breaks, but takes most of the damage.
+- Watch in the shop shows you any of them on a straw man, for free.
+
+| Finisher | Coins | What happens |
+| --- | --- | --- |
+| One Finger | 2500 | One flick, a short silence, and they are gone |
+| Thousand Fists | 3500 | A storm of punches and an uppercut |
+| Knockback Punch | 5000 | Dash back, charge, and a punch that turns the wind into a sound wave |
+| Frozen Tomb | 6000 | A block of ice that bursts when you snap your fingers. Freezes |
+| Cyclone Throw | 7000 | Swing them round in a whirlwind and let go |
+| Meteor Kick | 8000 | Kick them up, follow, and come down burning |
+| Earthbreaker | 9000 | Rock spikes run through the floor |
+| Thunder God | 11000 | Six cuts in a blink, then lightning |
+| Heaven's Blade | 13000 | A sword of light as long as a house |
+| Black Hole | 16000 | Pulls in everybody around, then bursts |
+| Supernova | 20000 | A small sun, dropped on the arena |
+
+Strong bots have finishers too.
+
 ## Style
 
 Open the shop and pick Style, or press Style on the title screen. There are 61 things to wear: 11 skins, 16 hats, 9 for the face, 12 for the back and 13 pets. 42 of them are animated.
@@ -90,6 +115,7 @@ Nothing in Style makes you stronger.
 - `js/data.js`: every number in the game (weapons, moves, combo tree, abilities, prices)
 - `js/anim.js`: attack poses. `js/rig.js`: the character, inverse kinematics, ragdoll
 - `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries. `js/abilities.js`: most of the abilities. `js/combos.js`: the effects of the deep combos
+- `js/finishers.js`: the finisher scenes (poses, effects, camera). Their prices and damage are `FINS` in `js/data.js`
 - `js/wardrobe.js`: skins, hats, pets and the rest. `js/looks.js`: draws them, with cloth and pet movement
 - `js/weapons.js`: the weapon models. `js/emotes.js`: gestures and dances. `js/social.js`: chat, speech bubbles and the emote menu
 - `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)

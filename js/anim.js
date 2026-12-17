@@ -4,7 +4,7 @@ import { clamp, lerp, smooth } from './core.js';
 
 export const N = 36;
 export const AT = { hip: 0, hr: 3, c: 6, h: 9, L: 11, R: 14, fL: 17, fR: 20, b: 23, bl: 26, pL: 29, pR: 30, spin: 31, flip: 32, y: 33, two: 34 };
-const mk = (base, o = {}) => { const p = base ? Float32Array.from(base) : new Float32Array(N); for (const k in o) { const v = o[k]; if (Array.isArray(v)) v.forEach((x, i) => { p[AT[k] + i] = x; }); else p[AT[k]] = v; } return p; };
+export const mk = (base, o = {}) => { const p = base ? Float32Array.from(base) : new Float32Array(N); for (const k in o) { const v = o[k]; if (Array.isArray(v)) v.forEach((x, i) => { p[AT[k] + i] = x; }); else p[AT[k]] = v; } return p; };
 
 export const REST = mk(null, { hip: [0, .93, 0], L: [.36, -.38, .08], R: [-.36, -.38, .08], fL: [.13, .07, 0], fR: [-.13, .07, 0], b: [0, -.5, 1], bl: [0, -.5, 1] });
 export const STANCE = {

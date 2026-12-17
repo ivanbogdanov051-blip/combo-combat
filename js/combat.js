@@ -96,7 +96,7 @@ C.result = r => {
   // numbers, combo counter, life steal, rage
   if (f && r.d > 0) {
     if (me) F.num(a.copy(at).setY(at.y + .45), Math.max(1, Math.round(r.d)), (r.c ? 'crit big ' : heavy ? 'big ' : '') + (t === G.me ? 'mine' : ''));
-    if (f.sim) { f.rage = f.od ? 0 : Math.min(100, f.rage + r.d * .42); const l = (f.W.leech || 0) + f.up('leech') + (f.pactT > T ? .14 : 0); if (l && !f.dead) f.hp = Math.min(f.maxHp, f.hp + r.d * l); f.combo = T - (f.comboT || 0) < 2.2 ? (f.combo || 0) + 1 : 1; f.comboT = T; f.lastT = t.id; }
+    if (f.sim) { f.rage = f.od ? 0 : Math.min(100, f.rage + (/^Z_/.test(r.m) ? 0 : r.d * .42)); const l = (f.W.leech || 0) + f.up('leech') + (f.pactT > T ? .14 : 0); if (l && !f.dead) f.hp = Math.min(f.maxHp, f.hp + r.d * l); f.combo = T - (f.comboT || 0) < 2.2 ? (f.combo || 0) + 1 : 1; f.comboT = T; f.lastT = t.id; }
     if (f === G.me) G.game.combo(f.combo, r, m); if (t === G.me) { G.render.hurt = Math.min(1, G.render.hurt + .25 + r.d / 60); G.game.hurt(r.d); if (navigator.vibrate && G.mobile) navigator.vibrate(heavy ? 45 : 18); }
   }
 };
@@ -120,16 +120,17 @@ C.die = (t, by, how, v) => {
   if (t.dead || !t.sim) return; if (t.undieT > G.time) { t.hp = Math.max(1, t.hp); return; } if (by === t.id) by = null; const as = [...t.dmgBy].filter(([i, T]) => i !== by && i !== t.id && G.time - T < 12).map(x => x[0]).slice(0, 5); const m = { k: 'k', t: t.id, by, how: String(how), as, x: v.x, y: v.y, z: v.z, st: t.streak }; G.net.cast(m); C.died(m);
 };
 C.died = m => {
-  const t = G.fighters.get(m.t), f = G.fighters.get(m.by); if (!t || t.dead) return; t.mid(a); const p = a.clone(); t.dead = true; t.hp = 0; t.deadT = G.time; t.dissolve = 0; t.drawTag(); const v = V(num(m.x, -40, 40), num(m.y, -20, 18), num(m.z, -40, 40)); t.limp(v, 99, p); t.dots = {}; t.dmgBy.clear(); t.deaths = (t.deaths || 0) + 1; const lost = t.streak; t.streak = 0; t.odT = 0; t.wardT = t.thornT = t.hasteT = t.hidT = t.iceT = t.fogT = t.undieT = t.pactT = t.slowT = 0;
+  const t = G.fighters.get(m.t), f = G.fighters.get(m.by); if (!t || t.dead) return; t.mid(a); const p = a.clone(); t.dead = true; t.hp = 0; t.deadT = G.time; t.dissolve = 0; t.drawTag(); const v = V(num(m.x, -40, 40), num(m.y, -20, 18), num(m.z, -40, 40)); if (!t.sc) t.limp(v, 99, p); t.by = m.by; t.dots = {}; t.dmgBy.clear(); t.deaths = (t.deaths || 0) + 1; const lost = t.streak; t.streak = 0; t.odT = 0; t.wardT = t.thornT = t.hasteT = t.hidT = t.iceT = t.fogT = t.undieT = t.pactT = t.slowT = 0;
   F.sparks(p, 70, t.color, 13, null, 1.2, .05); F.flare(p, 0xffffff, 2.4, .2); F.wave('dome', p, 3, .45, f ? f.W.col : 0xffffff); F.ring(t.pos, 5, t.color, .6); F.light(p, t.color, 140, .45); for (let i = 0; i < 24; i++) F.chunk(p.x, p.y + rand(-.6, .6), p.z, .13, t.color, 8, v.x * .3, v.z * .3); G.sfx('death', p, 1); G.render.shake(.5, p); G.arena.thrill(.8); G.sfx('cheer', null, .7);
   if (f) { f.kills++; f.streak++; if (f.sim && !f.dead) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * .25); F.coins(p, f === G.me ? 9 : 5, f); }
-  G.game.onDeath(t, f, m, lost);
+  G.game.onDeath(t, f, m, lost); G.finish.begin(f, t);
 };
 
 // ---------- overdrive and abilities ----------
-C.overdrive = f => { f.odT = G.time + 9; const p = f.mid(a).clone(); F.wave('beam', f.pos, .8, .6, 0xc06a18); F.wave('dome', p, 2.8, .5, 0xc87820); F.ring(f.pos, 5.5, 0xe08a28, .6); F.ringDust(f.pos, 26, 4); F.crack(f.pos, 2.4, 0xffa030); F.light(p, 0xffa030, 170, .6); G.sfx('overdrive', p, 1); G.render.shake(.5, p); G.arena.thrill(.6); if (f === G.me) { G.ui.call('OVERDRIVE', 'gold'); G.slowmo(.35, .35); } if (f.sim) C.area(f, f.pos, 4.5, 'BODY', { m: { ...MOVES.BODY, d: 6, kb: 9 }, ub: 1 }); };
+C.overdrive = f => { f.odT = G.time + 9; const p = f.mid(a).clone(); F.wave('beam', f.pos, .8, .6, 0xc06a18); F.wave('dome', p, 2.8, .5, 0xc87820); F.ring(f.pos, 5.5, 0xe08a28, .6); F.ringDust(f.pos, 26, 4); F.crack(f.pos, 2.4, 0xffa030); F.light(p, 0xffa030, 170, .6); G.sfx('overdrive', p, 1); G.render.shake(.5, p); G.arena.thrill(.6); if (f === G.me) { G.ui.call('OVERDRIVE', 'gold'); G.finish.hint(); G.slowmo(.35, .35); } if (f.sim) C.area(f, f.pos, 4.5, 'BODY', { m: { ...MOVES.BODY, d: 6, kb: 9 }, ub: 1 }); };
 const NEED = new Set(['hook', 'blink', 'flurry', 'storm', 'drain', 'rain', 'swap', 'clones', 'arc']);
 C.useAbility = (f, i) => {
+  if (f.sc) return false;
   const id = f.equip?.[i], A = ABILS[id]; if (!A || !AB[id] || (f.cds[id] || 0) > G.time) return false; const t = C.target(f, 18) || C.nearest(f, 14, 1)[0]; if (!t && NEED.has(id)) { if (f === G.me) G.ui.toast('Nobody is close enough'); return false; }
   f.cds[id] = G.time + A.cd * (1 - f.up('cool')); if (t) f.yaw = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z); else if (f === G.me) f.yaw = G.cam.yaw; G.net.cast({ k: 'x', i: f.id, b: id, t: t?.id, y: f.yaw }); if (G.lock && G.lock.hid) G.lock = null; C.play(f, id, t); return true;
 };
@@ -159,6 +160,7 @@ C.message = (m, from) => {
     case 'bo': { const p = G.fighters.get(m.a), q = G.fighters.get(m.b); if (p && q) C.zap(p, q); break; }
     case 'h': if (G.fighters.get(m.a)?.owner === from) C.receive(m); break; case 'r': if (own(m.t)) C.result({ ...m, x: num(m.x, -40, 40), y: num(m.y, -20, 18), z: num(m.z, -40, 40), r: num(m.r, 0, 3), s: num(m.s, 0, 2), d: num(m.d, 0, 300), ch: num(m.ch, 0, 1), sl: num(m.sl, 0, 4), fz: num(m.fz, 0, 2) }); break;
     case 'w': { const t = own(m.t); if (t) { t.hp = num(m.h, 0, 9999); C.splatFx(t, t.body.J[0], num(m.d, 0, 40)); } break; } case 'k': if (own(m.t)) C.died(m); break;
+    case 'fi': if (f) G.finish.hear(f, G.fighters.get(m.t), m); break;
     case 'b': if (f) G.game.revive(f, num(m.x, -32, 32), num(m.z, -32, 32)); break;
   }
 };

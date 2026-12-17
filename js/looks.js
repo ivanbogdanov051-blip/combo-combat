@@ -112,11 +112,11 @@ K.setup = f => {
   f.bskin = k?.skin || 0; f.bcol = own ? color(k.col) : f.col; f.bdark = own ? color(k.col).clone().multiplyScalar(.5) : f.dark; f.beye = color(k?.eye ?? 0x15171a); f.eyeGlow = k?.eye !== undefined && f.bskin !== ICE; f.hatH = Math.max(LOOKS[w.hat]?.h || 0, LOOKS[w.back]?.h || 0) * S;
 };
 K.draw = (f, dt, size, fp) => {
-  const w = f.wear, B = f.body, g = f.glow, fl = f.flash; if (!f.dead) f.lk.fly = null; if (size <= 0) return;
+  const w = f.wear, B = f.body, g = f.glow, fl = f.flash; if (!f.dead || f.sc) f.lk.fly = null; if (size <= 0) return;
   s.t = G.time + f.lk.off; s.dt = dt; s.f = f; s.live = true; s.sp = B.rag ? Math.min(8, B.rag.speed || 0) : f.spd || 0; s.air = !f.grounded && !B.rag; s.hop = s.sit = s.look = s.land = s.vy = 0; s.ph = f.ph;
   if (!fp) {
     if (w.back) wearItem(f, w.back, B.wp[1], B.wq[1], size, dt, g, fl); if (w.face) wearItem(f, w.face, B.wp[2], B.wq[2], size, dt, g, fl);
-    if (w.hat) { if (f.dead && !LOOKS[w.hat].loose) { const h = loseHat(f, dt); wearItem(f, w.hat, h.p, h.q, size, dt, null, 0); } else wearItem(f, w.hat, B.wp[2], B.wq[2], size, dt, g, fl); }
+    if (w.hat) { if (f.dead && !f.sc && !LOOKS[w.hat].loose) { const h = loseHat(f, dt); wearItem(f, w.hat, h.p, h.q, size, dt, null, 0); } else wearItem(f, w.hat, B.wp[2], B.wq[2], size, dt, g, fl); }
   }
   if (w.pet) pet(f, dt, size);
 };

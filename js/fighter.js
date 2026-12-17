@@ -112,7 +112,7 @@ export class Fighter {
 
   // ---------- one step ----------
   step(dt) {
-    const t = G.time; this.flash = Math.max(0, this.flash - dt * 7); if (this.hs > 0) { this.hs -= dt; dt *= .05; }
+    const t = G.time; this.flash = Math.max(0, this.flash - dt * 7); if (this.sc) { G.finish.tick(this, dt); return; } if (this.hs > 0) { this.hs -= dt; dt *= .05; }
     if (this.sim && !this.dead) this.tickStats(dt);
     if (this.body.rag) { this.ragStep(dt); if (this.sim) { const w = this.was, i = this.inp; w.L = i.L; w.K = i.K; w.H = i.H; } return; }
     if (this.dead) return;
@@ -136,7 +136,7 @@ export class Fighter {
     } else ac = this.st === 'stun' ? 22 : 40;
     const ddx = tx - v.x, ddz = tz - v.z, d = Math.hypot(ddx, ddz); if (d > 0) { const k = Math.min(1, ac * dt / d); v.x += ddx * k; v.z += ddz * k; }
     const g = this.st === 'atk' && m.hang ? 9 : this.st === 'atk' && m.slam ? (this.mt > this.T[0] ? 120 : 10) : GRAV; v.y -= g * dt; p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
-    for (const f of G.fighters.values()) if (f !== this && !f.dead && !f.body.rag && Math.abs(f.pos.y - p.y) < 1.6) { const x = p.x - f.pos.x, z = p.z - f.pos.z, q = x * x + z * z; const R = this === G.me && G.cam.fp > .5 ? 1.45 : .85; if (q < R * R && q > 1e-5 && this.st !== 'dodge' && !m?.thru) { const l = Math.sqrt(q), k = (R - l) * .5 / l; p.x += x * k; p.z += z * k; } }
+    for (const f of G.fighters.values()) if (f !== this && f.sc && !f.sc.show) { const x = p.x - f.pos.x, z = p.z - f.pos.z, l = Math.hypot(x, z); if (l < 3 && l > .01) { const k = Math.min(.14, (3 - l) * 7 * dt) / l; p.x += x * k; p.z += z * k; } } else if (f !== this && !f.dead && !f.body.rag && Math.abs(f.pos.y - p.y) < 1.6) { const x = p.x - f.pos.x, z = p.z - f.pos.z, q = x * x + z * z; const R = this === G.me && G.cam.fp > .5 ? 1.45 : .85; if (q < R * R && q > 1e-5 && this.st !== 'dodge' && !m?.thru) { const l = Math.sqrt(q), k = (R - l) * .5 / l; p.x += x * k; p.z += z * k; } }
     G.arena.collide(p, .42); const fl = G.arena.support(p.x, p.z, p.y), was = this.grounded;
     if (p.y <= fl + (was && v.y <= 0 ? .4 : 0)) { if (!was) { G.sfx('land', p, clamp(-v.y / 20, .1, .7)); G.fx.dust(p, -v.y * .4, .8, 2.4); this.jumped2 = false; if (m?.air && !m.slam) this.go('free'); } p.y = fl; v.y = Math.max(0, v.y); if (v.y === 0) this.grounded = true; if (m?.slam && !this.landed && this.mt > this.T[0]) { this.landed = true; G.combat.slamLand(this); G.net.cast({ k: 'sl', i: this.id, x: p.x, y: p.y, z: p.z }); this.T = this.T.slice(); this.T[1] = this.mt; this.T[2] = this.mt + .22; this.T[3] = this.mt + .42; } } else { this.grounded = false; this.airT = (this.airT || 0) + dt; }
     this.after(dt);
@@ -170,11 +170,12 @@ export class Fighter {
   // ---------- picture ----------
   weaponTip(out) { const J = this.body.J; return this.W.len ? out.copy(J[8]).addScaledVector(this.body.bladeR, this.W.len) : out.copy(J[8]); }
   stepAnim(dt) {
-    const P = this.pose, B = this.body, t = G.time; if (B.rag) return; const s = this.st, style = this.W.style; this.blockK += ((this.block ? 1 : 0) - this.blockK) * Math.min(1, dt * 22);
+    const P = this.pose, B = this.body, t = G.time; if (B.rag) return; const s = this.sc ? 'fin' : this.st, style = this.W.style; this.blockK += ((this.block ? 1 : 0) - this.blockK) * Math.min(1, dt * 22);
     const cy = Math.cos(this.dyaw), sy = Math.sin(this.dyaw), sp = this.spd || 0, vx = sp > .2 ? this.vel.x / sp : 0, vz = sp > .2 ? this.vel.z / sp : 0;
     const key = s === 'atk' ? 'a' + this.n : s === 'emo' ? 'e' + this.n : s; if (key !== this.key) { this.fromP.set(P); let q = this.fromP[31] % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; this.fromP[31] = q; for (const j of [4, 32]) this.fromP[j] -= Math.round(this.fromP[j] / (Math.PI * 2)) * Math.PI * 2; this.fade = 1; this.fadeS = s === 'atk' ? (this.mv.loop || this.mvId === 'CY' ? 26 : 13) : s === 'stun' ? 18 : 9; this.key = key; }
     movePose(tmp, { v: sp, lx: vx * cy - vz * sy, lz: vx * sy + vz * cy, ph: this.ph, air: !this.grounded, vy: this.vel.y, block: this.blockK, t: t + this.slot, style });
     if (s === 'atk') { if (this.mv.slam && this.landed) { P.set(this.cl.e); const k = clamp((this.mt - this.T[2] + .1) / .3); for (let i = 0; i < N; i++) P[i] = lerp(P[i], tmp[i], k); } else if (this.mv.slam && this.mt > this.T[0]) { const k = clamp((this.mt - this.T[0]) / .14); for (let i = 0; i < N; i++) P[i] = lerp(this.cl.w[i], this.cl.s[i], k); } else attackPose(P, this.cl, this.mt, this.T, tmp, this.mv.n); if (this.holding) { const j = this.charge * .02; P[14] += rand(-j, j); P[15] += rand(-j, j); P[1] -= this.charge * .05; } }
+    else if (s === 'fin') G.finish.pose(this, P);
     else if (s === 'emo') EMO[this.emo].pose(P, this.emoT, t);
     else if (s === 'stun') stunPose(P, style, t, clamp(this.stT * 5), this.hx * cy - this.hz * sy, this.hx * sy + this.hz * cy, this.broken);
     else if (s === 'dodge') dodgePose(P, style, 1 - this.stT / .3, this.dx * cy - this.dz * sy, this.dx * sy + this.dz * cy); else P.set(tmp);
@@ -187,10 +188,10 @@ export class Fighter {
     for (let i = 3; i < 9; i++) { b.set(J[i].x - ex + s * FP[0], J[i].y - ey + FP[1], J[i].z - ez + k * FP[0]).applyQuaternion(q); J[i].set(b.x + ex, b.y + ey, b.z + ez); } this.body.bladeR.applyQuaternion(q); this.body.bladeL.applyQuaternion(q);
   }
   draw(dt) {
-    const B = this.body, J = B.J, t = G.time; if (!B.rag && !this.dead) this.stepAnim(this.hs > 0 ? dt * .05 : dt); const fp = this === G.me && G.cam.fp > .5 && !B.rag; if (fp) this.eyes(); B.boxes(dt);
+    const B = this.body, J = B.J, t = G.time; if (!B.rag && (!this.dead || this.sc)) this.stepAnim(this.hs > 0 ? dt * .05 : dt); const fp = this === G.me && G.cam.fp > .5 && !B.rag; if (fp) this.eyes(); B.boxes(dt);
     // weapons sit in the hands
     const put = (g, hand, el, dir) => { Y.copy(dir); Z.subVectors(J[hand], J[el]).normalize(); X.crossVectors(Y, Z); if (X.lengthSq() < .02) X.set(Y.z, 0, -Y.x); X.normalize(); Z.crossVectors(X, Y); m4.makeBasis(X, Y, Z); g.quaternion.setFromRotationMatrix(m4); g.position.copy(J[hand]); };
-    const un = this.hid && this !== G.me, vis = !this.gone && !un; if (un && Math.random() < .08) { this.mid(a); G.fx.magic(a, 1, 0x9fb4d8, .5, .8, .04); } const bare = this.thrownT > t || this.st === 'emo' && !this.W.fist && !EMO[this.emo].w; for (const g of this.wm) g.visible = vis && !bare;
+    const un = this.hid && this !== G.me || G.finish.inway(this), vis = !this.gone && !un; if (un && this.hid && Math.random() < .08) { this.mid(a); G.fx.magic(a, 1, 0x9fb4d8, .5, .8, .04); } const bare = this.thrownT > t || this.sc && !this.W.fist || this.st === 'emo' && !this.W.fist && !EMO[this.emo].w; for (const g of this.wm) g.visible = vis && !bare;
     if (this.W.fist) { for (const [g, k] of [[this.wm[0], 6], [this.wm[1], 4]]) { g.quaternion.copy(B.wq[k]); g.position.copy(J[k === 6 ? 8 : 5]).addScaledVector(a.set(0, 1, 0).applyQuaternion(g.quaternion), .02); } } else { put(this.wm[0], 8, 7, B.bladeR); if (this.wm[1]) put(this.wm[1], 5, 4, B.bladeL); }
     // trails
     const m = this.mv; if (m && this.st === 'atk' && !m.ab && this.mt > this.T[0] - .05 && (this.mt < this.T[1] + .04 || m.slam && !this.landed) && this.hs <= 0) {

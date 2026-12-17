@@ -281,5 +281,22 @@ export const POTS = {
   regen: { name: 'Regeneration', cost: 55, last: 60, desc: 'heal 3 per second', col: 0x8aff6a },
   luck:  { name: 'Fortune', cost: 90, last: 120, desc: 'double XP and coins', col: 0xffd24a },
 };
+
+// ---------- finishers: a whole scene after a knockout in Overdrive. R: how far the shock reaches, d: its damage in the middle ----------
+export const FINS = {
+  flick:    { name: 'One Finger', cost: 2500, R: 7, d: 22, desc: 'You walk up, take your time and flick them with one finger. A moment later they are gone.' },
+  thousand: { name: 'Thousand Fists', cost: 3500, R: 7, d: 27, desc: 'A storm of punches from every side, then an uppercut that clears the place.' },
+  knock:    { name: 'Knockback Punch', cost: 5000, R: 9.5, d: 40, desc: 'You dash far back and come in with a punch so strong that the wind turns into a sound wave. They end up in the sky.' },
+  ice:      { name: 'Frozen Tomb', cost: 6000, R: 8, d: 34, fx: 'freezes', desc: 'You lock them in a block of ice, turn your back and snap your fingers.' },
+  cyclone:  { name: 'Cyclone Throw', cost: 7000, R: 9, d: 40, desc: 'You grab them by the legs, spin up a whirlwind and throw them out of the arena.' },
+  meteor:   { name: 'Meteor Kick', cost: 8000, R: 9, d: 46, fx: 'burns', desc: 'You kick them into the air, jump after them and come down as a burning meteor.' },
+  quake:    { name: 'Earthbreaker', cost: 9000, R: 10, d: 48, desc: 'You hit the ground so hard that rock spikes run through it and throw them into the sky.' },
+  thunder:  { name: 'Thunder God', cost: 11000, R: 10, d: 52, desc: 'Lightning strikes you, you cut through them six times in a blink, and then the sky answers.' },
+  blade:    { name: "Heaven's Blade", cost: 13000, R: 11, d: 58, desc: 'You pull a sword of light as long as a house out of the sky and split the arena with it.' },
+  hole:     { name: 'Black Hole', cost: 16000, R: 11, d: 62, desc: 'You throw a black hole. It pulls in everybody around, swallows them and bursts.' },
+  nova:     { name: 'Supernova', cost: 20000, R: 15, d: 80, desc: 'You rise into the air, build a small sun over your head and drop it on them.' },
+};
+export const FLIST = Object.keys(FINS);
+
 export const COLORS = ['#2fb8b0', '#e0533d', '#4a7dff', '#f0a92e', '#8b5cf0', '#4fb83f', '#ee6fa8', '#d7dde2', '#3a4048', '#b98a4e'];
 export const RANKS = [[3, 'Nice'], [6, 'Brutal'], [10, 'Savage'], [16, 'Vicious'], [24, 'Unreal'], [35, 'Godlike']];
