@@ -13,7 +13,7 @@ const MAX = 5200, ST = 20, P = new Float32Array(MAX * ST); let head = 0, pm, geo
 F.part = (x, y, z, vx, vy, vz, life, cr, cg, cb, al, size, grow, grav, drag, kind, add, still = 0) => {
   const i = head * ST; head = (head + 1) % MAX; P[i] = x; P[i + 1] = y; P[i + 2] = z; P[i + 3] = vx; P[i + 4] = vy; P[i + 5] = vz; P[i + 6] = P[i + 7] = life; P[i + 8] = cr; P[i + 9] = cg; P[i + 10] = cb; P[i + 11] = al; P[i + 12] = size; P[i + 13] = grow; P[i + 14] = grav; P[i + 15] = drag; P[i + 16] = kind; P[i + 17] = add; P[i + 18] = rand(6.28); P[i + 19] = still;
 };
-const cnt = n => { const k = n * G.render.L.parts; return Math.floor(k) + (Math.random() < k % 1 ? 1 : 0); };
+const cnt = n => { if (!(n > 0)) return 0; const k = n * G.render.L.parts; return Math.floor(k) + (Math.random() < k % 1 ? 1 : 0); };
 
 function initParts(sc) {
   geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);

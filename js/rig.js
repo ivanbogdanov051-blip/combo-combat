@@ -6,7 +6,7 @@ import { G, S, GRAV, V, clamp, rand } from './core.js';
 export const PARTS = [[.36, .22, .25], [.48, .52, .29], [.36, .36, .36], [.16, .34, .17], [.14, .34, .15], [.16, .34, .17], [.14, .34, .15], [.18, .42, .21], [.16, .4, .18], [.18, .42, .21], [.16, .4, .18]].map(s => V(...s).multiplyScalar(S));
 const UA = .31 * S, FA = .33 * S, TH = .41 * S, SH = .37 * S;
 // extra boxes: part, size, offset, colour (1: darker body colour)
-const DECO = [
+export const DECO = [
   [2, [.07, .1, .03], [.085, .03, .18], 0x15171a], [2, [.07, .1, .03], [-.085, .03, .18], 0x15171a],
   [4, [.16, .13, .17], [0, -.17, 0], 1], [6, [.16, .13, .17], [0, -.17, 0], 1], [8, [.18, .12, .3], [0, -.17, .05], 1], [10, [.18, .12, .3], [0, -.17, .05], 1],
 ].map(d => [d[0], V(...d[1]).multiplyScalar(S), V(...d[2]).multiplyScalar(S), d[3] === 1 ? null : new THREE.Color(d[3])]);
@@ -80,14 +80,14 @@ export class Body {
     c.set(0, 0, 1).applyQuaternion(Q[0]);
     for (const [s, k] of [[9, 7], [12, 9]]) { b.copy(J[s + 1]).addScaledVector(J[s], -.5).addScaledVector(J[s + 2], -.5).addScaledVector(c, .05); limb(k, J[s], J[s + 1], .2); limb(k + 1, J[s + 1], J[s + 2], .2); }
   }
-  write(mesh, o, color, dark, glow, flash, size = 1, hide = null) {
-    const im = mesh.instanceMatrix.array, ic = mesh.instanceColor.array, ig = mesh.geometry.attributes.aGlow.array;
+  write(mesh, o, color, dark, glow, flash, size = 1, hide = null, skin = 0, eye = null, eyeGlow = false) {
+    const im = mesh.instanceMatrix.array, ic = mesh.instanceColor.array, ig = mesh.geometry.attributes.aGlow.array, is = mesh.geometry.attributes.aSkin.array;
     for (let i = 0; i < PER; i++) {
       const k = o + i, D = i < 11 ? null : DECO[i - 11], part = D ? D[0] : i, sv = D ? D[1] : PARTS[i]; q.copy(this.wq[part]); a.copy(this.wp[part]);
       if (D) { if (i > 14 && !this.rag) q.multiply(q2.setFromAxisAngle(b.set(1, 0, 0), (i === 15 ? this.fpL : this.fpR) * .8)); a.add(b.copy(D[2]).applyQuaternion(this.wq[part])); }
       m.compose(a, q, b.copy(sv).multiplyScalar(size)); m.toArray(im, k * 16);
-      const cc = D ? D[3] || dark : color, w = k * 3, n = 1 + flash * 1.3; ic[w] = cc.r * n + flash * .3; ic[w + 1] = cc.g * n + flash * .3; ic[w + 2] = cc.b * n + flash * .3;
-      const g = k * 4; ig[g] = glow[0]; ig[g + 1] = glow[1]; ig[g + 2] = glow[2]; ig[g + 3] = hide && hide[part] ? -1 : glow[3];
+      const cc = D ? D[3] ? eye || D[3] : dark : color, w = k * 3, n = 1 + flash * 1.3; ic[w] = cc.r * n + flash * .3; ic[w + 1] = cc.g * n + flash * .3; ic[w + 2] = cc.b * n + flash * .3;
+      const g = k * 4; ig[g] = glow[0]; ig[g + 1] = glow[1]; ig[g + 2] = glow[2]; ig[g + 3] = hide && hide[part] ? -1 : glow[3]; is[k] = D && D[3] ? eyeGlow ? 20 : 0 : skin;
     }
   }
   // ---------- ragdoll: points held together by sticks ----------
@@ -139,21 +139,39 @@ const RAD = [.14, .13, .19, .1, .08, .09, .1, .08, .09, .11, .09, .08, .11, .09,
 // ---------- one draw call for everybody ----------
 // Every box gets the same soft edge in metres, however long it is. A glow below zero hides a box from the camera, but not its shadow.
 const EDGE = .058, CORNER = .07;
+// Patterns on the boxes, picked by the number in aSkin (names in wardrobe.js). P: position on the box in metres, B: the colour below
+const SKINS = `
+float skM = 0., skR = 0.; vec3 skE = vec3(0.); int sk = int(vSkin + .5);
+if (sk > 0) { vec3 B = diffuseColor.rgb, P = vLoc; float T = uTime; vec2 pq = P.xy + P.z * vec2(.73, .31);
+  if (sk == 20) { skE = B * 1.25; diffuseColor.rgb = B * .4; }
+  else if (sk == 1) { skM = .9; skR = -.16; }
+  else if (sk == 2) { float c = texture2D(uN, pq * .62).a, f = texture2D(uN, pq * .5 + T * .035).r, h = 1. - smoothstep(.1, .95, c); skE = mix(vec3(1.3, .12, .01), vec3(2.2, .85, .12), h * h) * h * (.25 + smoothstep(.35, .62, f)) * 2.2; diffuseColor.rgb = B * (.45 + c * .7); skR = .2; }
+  else if (sk == 3) { float n = texture2D(uN, pq * .55 + vec2(T * .014, T * .006)).r, m = texture2D(uN, pq.yx * .8 - T * .011).g; vec2 g = pq * 21., i = floor(g); float r = fract(sin(dot(i, vec2(12.98, 78.23))) * 43758.5), st = step(.86, r) * smoothstep(.34, .05, length(fract(g) - .5)) * (.45 + .55 * sin(T * (1.5 + r * 3.) + r * 90.));
+    skE = vec3(.62, .07, .5) * smoothstep(.44, .72, n) * .75 + vec3(.06, .3, .95) * smoothstep(.46, .74, m) * .7 + vec3(1.5, 1.6, 1.9) * max(st, 0.); diffuseColor.rgb = B * .35; skR = -.15; }
+  else if (sk == 4) { float h = P.y * .55 + (P.x + P.z) * .3 - T * .22; vec3 c = .5 + .5 * cos(6.2832 * (h + vec3(0., .33, .67))); c *= c; diffuseColor.rgb = c * .75; skE = c * .16; skR = -.1; }
+  else if (sk == 5) { float n = texture2D(uN, pq * .8).r, s = sin(P.y * 30. + (n - .5) * 17. + sin((P.x + P.z) * 11.) * 1.3); diffuseColor.rgb = mix(B, vec3(.018), smoothstep(.2, .42, s)); }
+  else if (sk == 6) { float n = texture2D(uN, pq * .75).r, m = texture2D(uN, pq.yx * .65 + .37).g; diffuseColor.rgb = n > .54 ? B * .32 : m > .53 ? mix(B, vec3(.42, .38, .26), .65) : B * .72; skR = .25; }
+  else if (sk == 7) { vec3 g = P * 5.5, w = fwidth(g); float e = max(w.x, max(w.y, w.z)); vec3 l = (1. - smoothstep(vec3(.035), vec3(.06) + w, .5 - abs(fract(g) - .5))) * step(vec3(e * .25), w); float k = max(l.x, max(l.y, l.z)), p = .5 + .5 * sin(P.y * 7. - T * 5.); skE = (B + .04) * k * (.7 + 3.2 * p * p); diffuseColor.rgb = B * .06 + .008; skR = -.1; }
+  else if (sk == 8) { float c = texture2D(uN, pq * .9).a; skE = vec3(.12, .42, .7) * (1. - smoothstep(0., .35, c)) * .55; diffuseColor.rgb = mix(B * .5, B * .85, smoothstep(.2, .9, c)); skR = -.36; }
+  else if (sk == 9) { float l = .5 + .5 * sin(P.y * 95. - T * 9.), z = smoothstep(.93, 1., fract(P.y * .4 - T * .45)), f = .85 + .15 * sin(T * 31.) * sin(T * 13.); skE = (B + .05) * (.2 + l * .55 + z * 1.6) * f; diffuseColor.rgb = B * .12; }
+  else if (sk == 10) { vec3 c = floor(P * 7.3); diffuseColor.rgb = mod(c.x + c.y + c.z, 2.) < .5 ? B : vec3(.78); }
+}`;
 export const glowPatch = mat => {
   mat.onBeforeCompile = s => {
-    s.uniforms.uN = G.arena.u.uN;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aGlow; varying vec4 vGlow; varying vec3 vLoc;')
+    s.uniforms.uN = G.arena.u.uN; s.uniforms.uTime = G.arena.u.uTime;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aGlow; attribute float aSkin; varying vec4 vGlow; varying vec3 vLoc; varying float vSkin;')
       .replace('#include <beginnormal_vertex>', `vec3 rs = max(vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)), vec3(1e-4)); vec3 objectNormal = normal * rs;`)
-      .replace('#include <begin_vertex>', `float rr = min(${EDGE}, .46 * min(rs.x, min(rs.y, rs.z))); vec3 rc = (position - normal * ${CORNER}) / ${(.5 - CORNER).toFixed(3)}, lp = rc * (rs * .5 - rr) + normal * rr; vec3 transformed = lp / rs; vLoc = lp + rs * 7.; vGlow = vec4(aGlow.rgb, max(aGlow.a, 0.));`)
+      .replace('#include <begin_vertex>', `float rr = min(${EDGE}, .46 * min(rs.x, min(rs.y, rs.z))); vec3 rc = (position - normal * ${CORNER}) / ${(.5 - CORNER).toFixed(3)}, lp = rc * (rs * .5 - rr) + normal * rr; vec3 transformed = lp / rs; vLoc = lp + rs * 7.; vSkin = aSkin; vGlow = vec4(aGlow.rgb, max(aGlow.a, 0.));`)
       .replace('#include <project_vertex>', '#include <project_vertex>\nif (aGlow.a < -.5) gl_Position = vec4(2., 2., 2., 1.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGlow; varying vec3 vLoc; uniform sampler2D uN;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 gn = texture2D(uN, vLoc.xy * .55 + vLoc.z * .43), gf = texture2D(uN, vLoc.yz * 2.3 + vLoc.x * 1.7); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))), diffuseColor.rgb, .84); diffuseColor.rgb *= (.8 + gn.r * .4) * (.93 + gf.b * .14);')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness + (gn.g - .5) * .42 + (gf.r - .5) * .16, .16, 1.);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vGlow; varying vec3 vLoc; varying float vSkin; uniform sampler2D uN; uniform float uTime;')
+      .replace('#include <color_fragment>', '#include <color_fragment>\nvec4 gn = texture2D(uN, vLoc.xy * .55 + vLoc.z * .43), gf = texture2D(uN, vLoc.yz * 2.3 + vLoc.x * 1.7); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .55, .15))), diffuseColor.rgb, .84); diffuseColor.rgb *= (.8 + gn.r * .4) * (.93 + gf.b * .14);\n' + SKINS)
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = clamp(metalness + skM, 0., 1.);')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(roughness + (gn.g - .5) * .42 + (gf.r - .5) * .16 + skR, .12, 1.);')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      float fr = clamp(1. - abs(dot(normal, normalize(vViewPosition))), 0., 1.); totalEmissiveRadiance += vGlow.rgb * vGlow.a * (.06 + pow(fr, 2.2) * 2.2) + diffuseColor.rgb * pow(fr, 3.) * .3;`);
+      float fr = clamp(1. - abs(dot(normal, normalize(vViewPosition))), 0., 1.); totalEmissiveRadiance += skE + vGlow.rgb * vGlow.a * (.06 + pow(fr, 2.2) * 2.2) + diffuseColor.rgb * pow(fr, 3.) * .3;`);
   }; return mat;
 };
-export function bodyMesh(n, mat, shadow) {
-  const g = new THREE.RoundedBoxGeometry(1, 1, 1, 2, CORNER); g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+export function bodyMesh(n, mat, shadow, round = 2) {
+  const g = new THREE.RoundedBoxGeometry(1, 1, 1, round, CORNER); g.setAttribute('aSkin', new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
   const me = new THREE.InstancedMesh(g, mat, n); me.setColorAt(0, new THREE.Color(1, 1, 1)); me.instanceMatrix.setUsage(THREE.DynamicDrawUsage); me.instanceColor.setUsage(THREE.DynamicDrawUsage); me.frustumCulled = false; me.castShadow = me.receiveShadow = shadow; me.count = 0; return me;
 }

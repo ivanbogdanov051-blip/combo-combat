@@ -1,6 +1,7 @@
 // Computer fighters. They press the same buttons as a player, so they can do exactly what you can do.
 import { G, V, rand, pick, clamp, angDiff } from './core.js';
 import { WEAPONS, WLIST, ABILS, COLORS, LEARN, BOT } from './data.js';
+import { randomWear } from './wardrobe.js';
 
 const NAMES = ['Brakk', 'Vexa', 'Ironjaw', 'Nyx', 'Kessel', 'Mako', 'Rook', 'Sable', 'Grit', 'Ozzo', 'Talon', 'Hexa', 'Dune', 'Crag', 'Pyra', 'Zuko', 'Bolt', 'Wren', 'Goro', 'Lynx'];
 // combos as button lists: L H K taps, * keep the button down, m n mash, j jump, d dodge forward, > wait for the launch
@@ -12,7 +13,7 @@ const B = G.bots = {};
 // The level of a bot decides everything: health and damage (see BOT in data.js), how well it reacts, its weapon, combos and abilities.
 const gear = lvl => {
   const moves = {}; for (const k in LEARN) moves[k] = LEARN[k].lvl < lvl; const ab = Object.keys(ABILS).filter(k => ABILS[k].lvl < lvl).sort(() => Math.random() - .5);
-  return { lvl, weapon: pick(WLIST.filter(w => WEAPONS[w].lvl <= lvl)), moves, equip: ab.slice(0, lvl < 4 ? 0 : clamp(Math.floor(lvl / 4), 1, 5)), ups: { power: clamp(Math.round((lvl - 5) * .4), 0, 8), vital: clamp(Math.round((lvl - 4) * .5), 0, 10), step: lvl > 8 ? 2 : 0, air: 0 } };
+  return { lvl, wear: randomWear(lvl), weapon: pick(WLIST.filter(w => WEAPONS[w].lvl <= lvl)), moves, equip: ab.slice(0, lvl < 4 ? 0 : clamp(Math.floor(lvl / 4), 1, 5)), ups: { power: clamp(Math.round((lvl - 5) * .4), 0, 8), vital: clamp(Math.round((lvl - 4) * .5), 0, 10), step: lvl > 8 ? 2 : 0, air: 0 } };
 };
 const newLevel = () => Math.max(1, Math.round(G.save.lvl + rand(-3.4, 1.4))), skill = lvl => clamp(BOT.skill(lvl) + rand(-.03, .05), .05, .88);
 B.make = () => {
@@ -21,7 +22,7 @@ B.make = () => {
   f.ai = { skill: skill(lvl), t: 0, seq: [], side: pick([1, -1]), mood: rand(.6, 1.3), next: 0 }; f.hp = f.maxHp; return f;
 };
 // when you have left them behind, they come back from a defeat with a new level and better gear
-B.grow = f => { if (f.lvl >= G.save.lvl - 3) return; const g = gear(newLevel()); Object.assign(f, g); f.setWeapon(g.weapon); f.ai.skill = skill(g.lvl); f.cds = {}; f.refit(); f.drawTag(); G.net.info(); };
+B.grow = f => { if (f.lvl >= G.save.lvl - 3) return; const g = gear(newLevel()); Object.assign(f, g); f.setWear(g.wear); f.setWeapon(g.weapon); f.ai.skill = skill(g.lvl); f.cds = {}; f.refit(); f.drawTag(); G.net.info(); };
 B.manage = dt => {                                          // keeps the arena filled with the number of fighters set in the options
   B.t = (B.t || 0) + dt; if (B.t < .8) return; B.t = 0; if (!G.owner) return; let people = 0; const bots = []; for (const f of G.fighters.values()) f.kind === 'bot' ? f.sim && bots.push(f) : people++; const want = clamp(G.save.set.bots + 1 - Math.max(1, people), 0, 8);
   if (bots.length < want) { B.make(); G.net.info(); } else if (bots.length > want) { const f = bots.find(q => q.dead) || bots.at(-1); G.net.cast({ k: 'gone', i: f.id }); G.game.remove(f); }

@@ -127,9 +127,9 @@ R.govern = dt => {
 };
 
 // Small pictures of real 3D objects for the shop.
-R.snap = (obj, w = 220, h = 110) => {
+R.snap = (obj, w = 220, h = 110, light = 1) => {
   const sc = new THREE.Scene(), box = new THREE.Box3().setFromObject(obj), c = box.getCenter(V()), s = box.getSize(V()), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50);
   const k = Math.max(s.x / w, s.y / h) * .56; cam.left = -w * k; cam.right = w * k; cam.top = h * k; cam.bottom = -h * k; cam.position.set(c.x, c.y, c.z + 10); cam.updateProjectionMatrix();
-  sc.environment = R.scene.environment; const a = new THREE.DirectionalLight(0xffffff, 4), b = new THREE.DirectionalLight(0xff9a50, 3); a.position.set(-2, 4, 5); b.position.set(4, -2, 2); sc.add(obj, a, b, new THREE.AmbientLight(0x8fa5c8, 1.6));
+  sc.environment = R.scene.environment; const a = new THREE.DirectionalLight(0xffffff, 4 * light), b = new THREE.DirectionalLight(0xff9a50, 3 * light * light); a.position.set(-2, 4, 5); b.position.set(4, -2, 2); sc.add(obj, a, b, new THREE.AmbientLight(0x8fa5c8, 1.6 * light));
   const pr = R.r.getPixelRatio(); R.r.setPixelRatio(1); R.r.setSize(w, h, false); R.r.setRenderTarget(null); R.r.setClearColor(0, 0); R.r.clear(); R.r.render(sc, cam); const url = R.r.domElement.toDataURL(); R.r.setPixelRatio(pr); R.resize(); return url;
 };

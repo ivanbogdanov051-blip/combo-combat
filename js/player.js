@@ -13,7 +13,7 @@ P.lock = () => { if (!G.me || G.me.dead) return; if (G.lock) { G.lock = null; } 
 P.view = v => { const s = G.save.set; s.view = v || (s.view === 'first' ? 'third' : 'first'); if (s.view === 'third') cam.pitch = clamp(cam.pitch, -.35, 1.1); G.store(); G.ui.viewBtn(); };
 const lim = p => G.save.set.view === 'first' ? clamp(p, -1.15, 1.2) : clamp(p, -.35, 1.1);
 // where the body should look while it is free to move: along the camera in a fight, otherwise where it runs to
-P.facing = f => { if (f !== G.me || !G.playing) return null; if (G.save.set.view === 'first') return cam.yaw; if (G.lock) return Math.atan2(G.lock.pos.x - f.pos.x, G.lock.pos.z - f.pos.z); let d = 1e9; for (const q of G.fighters.values()) if (q !== f && !q.dead) d = Math.min(d, q.pos.distanceTo(f.pos)); P.near = d < (P.near ? 12 : 9); return P.near ? cam.yaw : null; };
+P.facing = f => { if (f !== G.me || !G.playing) return null; if (mir > 0 && G.ui.fitting()) return P.turned(); if (G.save.set.view === 'first') return cam.yaw; if (G.lock) return Math.atan2(G.lock.pos.x - f.pos.x, G.lock.pos.z - f.pos.z); let d = 1e9; for (const q of G.fighters.values()) if (q !== f && !q.dead) d = Math.min(d, q.pos.distanceTo(f.pos)); P.near = d < (P.near ? 12 : 9); return P.near ? cam.yaw : null; };
 const locked = () => document.pointerLockElement === $('view'), typing = () => /INPUT|SELECT/.test(document.activeElement?.tagName);
 P.grab = () => { if (!G.mobile && G.playing && !G.ui.open) { try { $('view').requestPointerLock()?.catch?.(() => {}); } catch { /* needs a click */ } } };
 
@@ -71,6 +71,19 @@ P.input = () => {                                            // once per frame, 
 P.after = () => { for (const k in latch) latch[k] = false; };
 
 // ---------- camera ----------
+// While you try things on, the camera looks at your own fighter, beside the shop panel.
+// It stands where there is room, and the fighter turns around for it.
+let mir = 0, mirAt = '', mirDir = 0, mirD = 3; const mq = new THREE.Quaternion(), mp = V(), mt = V(), mm = new THREE.Matrix4();
+const room = (f, an, want) => { for (let s = .6; s <= want + .3; s += .2) { const x = f.pos.x + Math.sin(an) * s, z = f.pos.z + Math.cos(an) * s; if (Math.hypot(x, z) > 30.8 || G.arena.cols.some(q => q.h > f.pos.y + .6 && Math.hypot(x - q.x, z - q.z) < q.r + .35)) return s - .4; } return want; };
+P.turned = () => mirDir - (mirAt === 'back' ? 2.7 : mirAt === 'pet' ? -.25 : .35) - Math.sin(G.time * .6) * .4;
+const mirror = (dt, c, f, fit, aspect) => {
+  if (fit && !mir) { let best = -1; for (const o of [0, .7, -.7, 1.4, -1.4, 2.1, -2.1, 2.8, -2.8]) { const r = room(f, f.yaw + o, 4.6); if (r > best + .2) { best = r; mirDir = f.yaw + o; } if (r >= 4.6) break; } mirD = 3; }
+  mir = clamp(mir + (fit ? dt * 2.5 : -dt * 4)); if (!mir) return; if (fit) { mirAt = fit; if (f.st === 'free') f.yaw = P.turned(); } const head = mirAt === 'hat' || mirAt === 'face', k = mir * mir * (3 - 2 * mir), sx = Math.sin(mirDir), sz = Math.cos(mirDir), want = (head ? 2.7 : mirAt === 'pet' ? 4.2 : 3.8) * (aspect < 1 ? 1.15 : 1); mirD = lerp(mirD, Math.max(1.5, room(f, mirDir, want)), 1 - Math.exp(-dt * 6));
+  mt.copy(f.pos); mt.y += head ? 2.05 : mirAt === 'pet' ? 1 : 1.2; mp.set(mt.x + sx * mirD, Math.max(mt.y + .3, G.arena.floor(mt.x + sx * mirD, mt.z + sz * mirD) + .4), mt.z + sz * mirD); mm.lookAt(mp, mt, UP); mq.setFromRotationMatrix(mm); const r = document.getElementById('shop').getBoundingClientRect(), v = Math.tan(c.fov * Math.PI / 360);
+  if (r.width) { if (r.width < innerWidth * .8) mq.multiply(q1.setFromAxisAngle(UP, -Math.atan(r.width / innerWidth * v * aspect))); else mq.multiply(q1.setFromAxisAngle(RIGHT, -Math.atan(r.height / innerHeight * v))); }
+  c.position.lerp(mp, k); c.quaternion.slerp(mq, k);
+};
+const UP = V(0, 1, 0), RIGHT = V(1, 0, 0);
 const mid2 = V(), eye = V(), third = V(), q1 = new THREE.Quaternion(), ez = new THREE.Euler(0, 0, 0, 'YXZ');
 P.camera = dt => {
   const c = G.render.camera, f = G.me; if (!G.playing || !f) { const t = G.time * .07; look.lerp(a.set(0, 1.6, 0), 1 - Math.exp(-dt * 2)); c.position.set(Math.sin(t) * 14.5, 4.2 + Math.sin(t * 1.7) * 1.2, Math.cos(t) * 14.5); c.lookAt(look); G.focus = look; return; }
@@ -79,7 +92,7 @@ P.camera = dt => {
   else if (t) { const y = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z); if (t.pos.distanceTo(f.pos) > 1) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * 7)); cam.pitch = lerp(cam.pitch, first ? .12 : .2, 1 - Math.exp(-dt * 2)); }
   else if (foe && (first || calm > .25)) { foe.mid(a); const y = Math.atan2(a.x - f.pos.x, a.z - f.pos.z), d = Math.hypot(a.x - f.pos.x, a.z - f.pos.z), k = first ? calm > .15 ? 9 : 3.5 : G.mobile ? 4 : 2.2; if (d > .6) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * k)); if (first) cam.pitch = lerp(cam.pitch, clamp(Math.atan2(f.pos.y + 2.05 - a.y - .35, Math.max(1.1, d)), -.75, .7), 1 - Math.exp(-dt * 5)); }
   else if (G.mobile && calm > .5 && !f.dead && P.joy && P.joy.dy < .6) cam.yaw -= P.joy.dx * .8 * (1 - Math.exp(-dt * 1.8));
-  const aspect = innerWidth / innerHeight, tall = aspect < 1, want1 = first && !f.dead && !f.body.rag && !f.gone && f.st !== 'emo' && f.body.blend < .55; cam.fp = clamp(cam.fp + (want1 ? dt * 5 : -dt * 4)); if (first && want1 && !cam.was1) cam.fp = Math.max(cam.fp, .02); cam.was1 = want1; const fp = cam.fp * cam.fp * (3 - 2 * cam.fp);
+  const fit = !f.dead && !f.body.rag && G.ui.fitting?.(), aspect = innerWidth / innerHeight, tall = aspect < 1, want1 = first && !f.dead && !f.body.rag && !f.gone && f.st !== 'emo' && f.body.blend < .55 && !fit; cam.fp = clamp(cam.fp + (want1 ? dt * 5 : -dt * 4)); if (first && want1 && !cam.was1) cam.fp = Math.max(cam.fp, .02); cam.was1 = want1; const fp = cam.fp * cam.fp * (3 - 2 * cam.fp);
   const sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
   // over the shoulder
   if (fp < 1) {
@@ -92,6 +105,6 @@ P.camera = dt => {
   if (fp > 0) {
     const J = f.body.J[2], ox = clamp(J.x - f.pos.x, -.5, .5) * .3, oz = clamp(J.z - f.pos.z, -.5, .5) * .3, y = f.pos.y + 2.02 + clamp(J.y - f.pos.y - 2.02, -.5, .25) * .45; cam.y = !(Math.abs(cam.y - y) < 1.5) ? y : lerp(cam.y, y, 1 - Math.exp(-dt * 24)); eye.set(f.pos.x + ox - sy * .12, cam.y, f.pos.z + oz - cy * .12);
   }
-  ez.set(-cam.pitch, cam.yaw + Math.PI, 0); q1.setFromEuler(ez); c.quaternion.copy(q1); if (fp <= 0) c.position.copy(third); else if (fp >= 1) c.position.copy(eye); else c.position.lerpVectors(third, eye, fp); G.focus = f.pos;
+  ez.set(-cam.pitch, cam.yaw + Math.PI, 0); q1.setFromEuler(ez); c.quaternion.copy(q1); if (fp <= 0) c.position.copy(third); else if (fp >= 1) c.position.copy(eye); else c.position.lerpVectors(third, eye, fp); G.focus = f.pos; mirror(dt, c, f, fit, aspect);
   G.render.fov = lerp(tall ? 70 : 60, tall ? 84 : 74, fp) + clamp((f.spd || 0) / 11) * 4 + (f.st === 'dodge' ? 5 : 0) - f.charge * 5; document.body.classList.toggle('fp', fp > .5);
 };

@@ -24,7 +24,7 @@ G.after = (s, fn) => tasks.push({ t: G.time + s, fn });
 G.runTasks = () => { for (let i = tasks.length - 1; i >= 0; i--) if (tasks[i].t <= G.time) tasks.splice(i, 1)[0].fn(); };
 
 const DEF = {
-  name: 'Fighter' + (100 + Math.random() * 900 | 0), color: '#2fb8b0', xp: 0, lvl: 1, coins: 60, weapon: 'iron', owned: ['iron'], ups: {}, moves: {}, abils: {}, equip: [],
+  name: 'Fighter' + (100 + Math.random() * 900 | 0), color: '#2fb8b0', xp: 0, lvl: 1, coins: 60, weapon: 'iron', owned: ['iron'], ups: {}, moves: {}, abils: {}, equip: [], looks: {}, wear: {},
   kills: 0, deaths: 0, bestCombo: 0, bestStreak: 0, tips2: 0,
   set: { quality: 'auto', vol: .7, music: true, sens: 1, shake: true, bots: 5, view: 'third', chat: true },
 };

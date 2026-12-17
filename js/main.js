@@ -3,6 +3,7 @@ import './render.js';
 import './arena.js';
 import './fx.js';
 import './audio.js';
+import './looks.js';
 import './combat.js';
 import './abilities.js';
 import './combos.js';

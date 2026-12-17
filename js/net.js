@@ -5,6 +5,7 @@ import { G, V, clamp, r2, $ } from './core.js';
 import { WEAPONS, POTS, UPS } from './data.js';
 import { MAXF } from './rig.js';
 import { EMO } from './emotes.js';
+import { SLOTL, cleanWear } from './wardrobe.js';
 
 const LIMIT = 10, TICK = 1 / 20, links = new Map(); let peer = null, door = null, joined = Date.now(), acc = 0, room = 'arena', shard = 1, tries = 0, gen = 0, doorT = 0;
 const N = G.net = { id: 'me' + Math.random().toString(36).slice(2, 8), state: 'offline', links };
@@ -14,7 +15,9 @@ N.cast = m => { if (!links.size) return; const s = JSON.stringify(m); for (const
 N.to = (id, m) => { const l = links.get(id); if (l) raw(l, JSON.stringify(m)); };
 N.count = () => 1 + [...links.values()].filter(l => l.ok).length;
 const ups = f => Object.fromEntries(Object.keys(UPS).filter(k => f.ups[k]).map(k => [k, f.ups[k]]));
-const info = f => ({ i: f.id, n: f.name, c: f.color, l: f.lvl, w: f.weapon, b: f.kind === 'bot' ? 1 : 0, u: ups(f), k: f.kills, d: f.deaths || 0, s: f.streak, h: f.hp, x: f.dead ? 1 : 0, p: [r2(f.pos.x), r2(f.pos.y), r2(f.pos.z)] });
+const info = f => ({ i: f.id, n: f.name, c: f.color, l: f.lvl, w: f.weapon, b: f.kind === 'bot' ? 1 : 0, o: worn(f), u: ups(f), k: f.kills, d: f.deaths || 0, s: f.streak, h: f.hp, x: f.dead ? 1 : 0, p: [r2(f.pos.x), r2(f.pos.y), r2(f.pos.z)] });
+// only what you own, not what you are just trying on in the shop
+const worn = f => { const w = f === G.me ? G.save.wear : f.wear, o = {}; for (const s of SLOTL) if (w[s]) o[s] = w[s]; return o; };
 const mine = () => [...G.fighters.values()].filter(f => f.sim);
 N.info = () => N.cast({ k: 'i', l: mine().map(info), j: joined, n: G.save.name });
 
@@ -53,8 +56,8 @@ function receive(m, l) {
     const fresh = l.j > 1e14; l.j = nm(m.j, 0, 1e14); l.name = txt(m.n, 16); if (!Array.isArray(m.l)) return; const seen = new Set();
     for (const q of m.l.slice(0, 10)) {
       if (!q || typeof q.i !== 'string' || !(q.i === l.id || q.i.startsWith(l.id + '#'))) continue; seen.add(q.i); const w = Object.hasOwn(WEAPONS, q.w) ? q.w : 'iron', u = {}; for (const k in UPS) if (q.u?.[k]) u[k] = nm(q.u[k], 0, UPS[k].max);
-      const o = { name: txt(q.n, 16) || 'Fighter', color: col(q.c), lvl: Math.round(nm(q.l, 1, 999)), ups: u, kills: nm(q.k, 0, 1e6), deaths: nm(q.d, 0, 1e6), streak: nm(q.s, 0, 1e6) }; let f = G.fighters.get(q.i);
-      if (!f) { if (G.fighters.size >= MAXF) continue; const p = Array.isArray(q.p) ? q.p : [0, 0, 0]; f = G.game.add({ ...o, id: q.i, owner: l.id, kind: q.b ? 'bot' : 'net', weapon: w, pos: V(nm(p[0], -32, 32), nm(p[1], 0, 30), nm(p[2], -32, 32)), hp: nm(q.h, 0, 999) }); if (q.x) { f.dead = true; f.gone = true; } if (!q.b && fresh) G.ui.feed(`${o.name} joined`, 'good'); } else { Object.assign(f, o); if (f.color !== f._c) f.setColor(f.color); if (f.weapon !== w) f.setWeapon(w); f.refit(); f.drawTag(); } f._c = f.color;
+      const o = { name: txt(q.n, 16) || 'Fighter', color: col(q.c), wear: cleanWear(q.o), lvl: Math.round(nm(q.l, 1, 999)), ups: u, kills: nm(q.k, 0, 1e6), deaths: nm(q.d, 0, 1e6), streak: nm(q.s, 0, 1e6) }; let f = G.fighters.get(q.i);
+      if (!f) { if (G.fighters.size >= MAXF) continue; const p = Array.isArray(q.p) ? q.p : [0, 0, 0]; f = G.game.add({ ...o, id: q.i, owner: l.id, kind: q.b ? 'bot' : 'net', weapon: w, pos: V(nm(p[0], -32, 32), nm(p[1], 0, 30), nm(p[2], -32, 32)), hp: nm(q.h, 0, 999) }); if (q.x) { f.dead = true; f.gone = true; } if (!q.b && fresh) G.ui.feed(`${o.name} joined`, 'good'); } else { Object.assign(f, o); f.setColor(f.color); if (f.weapon !== w) f.setWeapon(w); f.refit(); f.drawTag(); }
     } for (const f of [...G.fighters.values()]) if (f.owner === l.id && !seen.has(f.id)) G.game.remove(f); elect(); return;
   }
   if (m.k === 'gone') { const f = G.fighters.get(m.i); if (f && f.owner === l.id) G.game.remove(f); return; } const who = f => f && f.owner === l.id ? f : null;

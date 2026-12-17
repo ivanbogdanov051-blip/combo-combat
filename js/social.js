@@ -28,7 +28,7 @@ U.emoKey = c => { if (c === 'Escape') return U.emotes(false); if (c === 'KeyT') 
 const v = V();
 U.social = () => {
   if (!bubbles.size) return; const n = performance.now(), cam = G.render.camera, W = innerWidth, put = []; for (const [f, b] of [...bubbles].reverse()) {
-    if (n > b.end || G.fighters.get(f.id) !== f) { b.e.remove(); bubbles.delete(f); continue; } v.copy(f.body.J[2]); v.y += f === G.me ? .5 : .95; const d = v.distanceTo(cam.position); tmp.copy(v).project(cam); const off = tmp.z > 1 || d > 32 || f.dead && f.gone || f === G.me && G.cam.fp > .5 || f.hid && f !== G.me;
+    if (n > b.end || G.fighters.get(f.id) !== f) { b.e.remove(); bubbles.delete(f); continue; } v.copy(f.body.J[2]); v.y += (f === G.me ? .5 : .95) + f.hatH; const d = v.distanceTo(cam.position); tmp.copy(v).project(cam); const off = tmp.z > 1 || d > 32 || f.dead && f.gone || f === G.me && G.cam.fp > .5 || f.hid && f !== G.me;
     b.e.style.opacity = off ? 0 : clamp((b.end - n) / 300); if (off) continue; b.w ||= b.e.offsetWidth; b.h ||= b.e.offsetHeight + 8; const k = clamp(1.15 - d / 60, .7, 1), w = b.w * k / 2, h = b.h * k, x = clamp(tmp.x * .5 + .5, (w + 8) / W, 1 - (w + 8) / W) * W; let y = Math.max(92 + h, (-tmp.y * .5 + .5) * innerHeight);
     // the newest keeps its place, older ones make room
     for (let m = 0; m < 4; m++) { const o = put.find(o => Math.abs(o.x - x) < o.w + w && y > o.y - o.h && y - h < o.y); if (!o) break; y = o.y - o.h - h > 80 ? o.y - o.h : o.y + h; } put.push({ x, y, w, h }); b.e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(2)})`;

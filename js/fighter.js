@@ -21,12 +21,13 @@ export class Fighter {
     }, o);
     this.body = new Body(); this.pose = new Float32Array(N); this.fromP = new Float32Array(N); this.fade = 0; this.key = ''; this.tr = [{}, {}, {}];
     this.col = new THREE.Color(this.color); this.dark = this.col.clone().multiplyScalar(.42); this.glow = [0, 0, 0, 0]; this.ragAcc = 0; this.netP = this.pos.clone(); this.netV = V(); this.dx = 0; this.dz = 0; this.hx = 0; this.hz = 0;
-    this.setWeapon(this.weapon); this.refit(); this.hp = o.hp ?? this.maxHp; this.makeTag(); this.stepAnim(0.016); this.draw(.016);
+    G.looks.setup(this); this.setWeapon(this.weapon); this.refit(); this.hp = o.hp ?? this.maxHp; this.makeTag(); this.stepAnim(0.016); this.draw(.016);
   }
   get W() { return WEAPONS[this.weapon]; }
   get od() { return this.odT > G.time; }
   mid(out) { return this.body.rag ? out.copy(this.body.J[0]) : out.copy(this.pos).setY(this.pos.y + 1.15); }
-  setColor(h) { this.color = h; this.col.set(h); this.dark.copy(this.col).multiplyScalar(.42); this.drawTag(); }
+  setColor(h) { this.color = h; this.col.set(h); this.dark.copy(this.col).multiplyScalar(.42); G.looks.setup(this); this.drawTag(); }
+  setWear(w) { this.wear = w; G.looks.setup(this); }
   setWeapon(id) { if (!WEAPONS[id]) id = 'iron'; this.weapon = id; if (this.wm) for (const g of this.wm) G.render.scene.remove(g); this.wm = weaponModel(id); for (const g of this.wm) G.render.scene.add(g); }
   up(k) { return (this.ups[k] || 0) * UPS[k].k; }
   has(p) { return this.pots[p] > G.time; }
@@ -120,8 +121,8 @@ export class Fighter {
     if (this.st === 'atk') {
       if (this.holding && this.mt >= this.T[0] * .92) { this.mt = this.T[0] * .92; this.charge = Math.min(1, this.charge + dt / .75); if (Math.random() < .6) { this.weaponTip(a); G.fx.suck(a, 2, this.W.col, .9); } if (this.charge >= 1 && !this.fullC) { this.fullC = true; G.sfx('full', p, .6); G.fx.flare(a, 0xffffff, 1.4, .15); } } else { this.mt += dt; this.fullC = false; }
       if (!this.sw && this.mt >= this.T[0] - .03) { this.sw = true; G.sfx(m.kick ? 'kswing' : m.w > 1 ? 'swing2' : 'swing', p, .5 + this.charge * .4, rand(.92, 1.1) * this.W.spd); if (this.charge > .4) { G.fx.ring(p, 2 + this.charge * 1.6, this.W.col, .4); G.fx.dust(p, 8, 1, 4); } if (this.sim && m.launch && this.inp.H) { v.y = 12.6; this.grounded = false; this.follow = true; } G.combat.fire(this, 's'); }
-      if (this.sim && !m.ab) G.combat.strike(this, dt); if (!this.ended && this.mt >= this.T[1]) { this.ended = true; G.combat.fire(this, 'e'); }
-      if (this.mt >= this.T[3]) { if (!m.slam || this.landed) { this.endT = t; this.go('free'); } }
+      if (this.sim && !m.ab) G.combat.strike(this, dt); if (this.mv === m && !this.ended && this.mt >= this.T[1]) { this.ended = true; G.combat.fire(this, 'e'); }
+      if (this.mv === m && this.mt >= this.T[3]) { if (!m.slam || this.landed) { this.endT = t; this.go('free'); } }
     } else if (this.st === 'emo') { this.emoT += dt; this.stT -= dt; EMO[this.emo].fx?.(this, this.emoT, dt); if (this.stT <= 0) this.go('free'); }
     else if (this.st !== 'free') { this.stT -= dt; if (this.st === 'dodge') { if ((this.ghostT -= dt) < 0) { this.ghostT = .045; G.fx.ghost(this, this.color, .28); } } if (this.stT <= 0) { this.go('free'); this.broken = false; } }
     if (!this.sim) { this.follow2(dt); return; }
@@ -207,7 +208,7 @@ export class Fighter {
     if (this.hasteT > t && Math.random() < .3 && (this.spd || 0) > 3) G.fx.ghost(this, 0x7dffb0, .22);
     const g = this.glow, set = (h, k) => { X.set((h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255); g[0] = X.x * X.x; g[1] = X.y * X.y; g[2] = X.z * X.z; g[3] = k; };
     if (this.holding && this.charge > 0) set(this.W.col, .5 + this.charge * 1.6); else if (this.iceT > t) set(0x7fd0ff, 1.5); else if (this.mv?.parry && t - this.parryT < .24) set(0xffe6b0, .7); else if (this.od) set(0xff9020, 1.5 + Math.sin(t * 14) * .3); else if (this.undieT > t) set(0xffd870, 1.5 + Math.sin(t * 10) * .4); else if (this.pactT > t) set(0xff1030, 1.2); else if (this.cryT > t) set(0xff4030, 1); else if (this.hid) set(0x8fa8e0, 1.1); else if (this.thornT > t) set(0x58d040, .8); else if (this.wardT > t) set(0x5aa8ff, .6); else if (this.hasteT > t) set(0x50e090, .6); else if (this.inv > t && this.st !== 'dodge') set(0xcfe8ff, .4); else if (this.has('stone')) set(0xc9b48a, .5); else g[3] *= .85;
-    const i = G.drawn++; this.slot = i; if (i < MAXF) B.write(G.bodies, i * PER, this.col, this.dark, g, this.flash, vis ? this.dissolve ? 1 - this.dissolve : 1 : 0, fp ? HIDE : null);
-    if (this.tagHp !== Math.round(this.hp)) this.drawTag(); this.tag.position.set(J[2].x, J[2].y + .62, J[2].z); const d = this.tag.position.distanceTo(G.render.camera.position); this.tag.visible = this !== G.me && !this.dead && !un && d < 34 && d > 1.5; const k = Math.min(clamp(d / 9, .8, 1.7), d * .22); this.tag.scale.set(1.9 * k, .535 * k, 1);
+    const i = G.drawn++; this.slot = i; const size = vis ? this.dissolve ? 1 - this.dissolve : 1 : 0; if (i < MAXF) { B.write(G.bodies, i * PER, this.bcol, this.bdark, g, this.flash, size, fp ? HIDE : null, this.bskin, this.beye, this.eyeGlow); G.looks.draw(this, dt, size, fp); }
+    if (this.tagHp !== Math.round(this.hp)) this.drawTag(); this.tag.position.set(J[2].x, J[2].y + .62 + this.hatH, J[2].z); const d = this.tag.position.distanceTo(G.render.camera.position); this.tag.visible = this !== G.me && !this.dead && !un && d < 34 && d > 1.5; const k = Math.min(clamp(d / 9, .8, 1.7), d * .22); this.tag.scale.set(1.9 * k, .535 * k, 1);
   }
 }

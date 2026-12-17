@@ -1,6 +1,6 @@
 # Combo Combat
 
-A free for all arena fighter for the browser, with 29 weapons, parries, ragdolls, long combos, chat and dances. Works with keyboard and mouse and on phones.
+A free for all arena fighter for the browser, with 29 weapons, parries, ragdolls, long combos, pets, hats, chat and dances. Works with keyboard and mouse and on phones.
 
 ## Play
 
@@ -74,11 +74,23 @@ On a phone the stick appears under your left thumb. A tap just beside a button s
 
 \* learned in the shop. The bar at the bottom always shows what you can press next.
 
+## Style
+
+Open the shop and pick Style, or press Style on the title screen. There are 61 things to wear: 11 skins, 16 hats, 9 for the face, 12 for the back and 13 pets. 42 of them are animated.
+
+- Tap something to try it on for free. Only you see it until you buy it, then everybody does.
+- Capes, scarves, ribbons and tails swing with your movement. Wings beat when you run and spread when you jump.
+- Pets follow you, sit down when you wait, dance along with emotes and cheer for a knockout.
+- A knockout throws your hat off.
+
+Nothing in Style makes you stronger.
+
 ## Where things are
 
 - `js/data.js`: every number in the game (weapons, moves, combo tree, abilities, prices)
 - `js/anim.js`: attack poses. `js/rig.js`: the character, inverse kinematics, ragdoll
 - `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries. `js/abilities.js`: most of the abilities. `js/combos.js`: the effects of the deep combos
+- `js/wardrobe.js`: skins, hats, pets and the rest. `js/looks.js`: draws them, with cloth and pet movement
 - `js/weapons.js`: the weapon models. `js/emotes.js`: gestures and dances. `js/social.js`: chat, speech bubbles and the emote menu
 - `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)
 - `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)

@@ -21,7 +21,7 @@ C.nearest = (f, range, n) => [...G.fighters.values()].filter(t => t !== f && !t.
 
 // ---------- the strike of a move ----------
 C.strike = f => {
-  const m = f.mv, T = f.T; if (m.slam || f.mt < T[0] || f.mt > T[1] + .02) return; const sub = Math.min(m.n - 1, Math.floor((f.mt - T[0]) / (T[1] - T[0]) * m.n)); if (sub !== f.sub) { f.sub = sub; f.hits.clear(); G.arena.smash(f.pos, 2.3, f); if (sub) G.sfx(m.kick ? 'kswing' : 'swing', f.pos, .35, rand(1.1, 1.4)); }
+  const m = f.mv, T = f.T; if (!m || m.slam || f.mt < T[0] || f.mt > T[1] + .02) return; const sub = Math.min(m.n - 1, Math.floor((f.mt - T[0]) / (T[1] - T[0]) * m.n)); if (sub !== f.sub) { f.sub = sub; f.hits.clear(); G.arena.smash(f.pos, 2.3, f); if (sub) G.sfx(m.kick ? 'kswing' : 'swing', f.pos, .35, rand(1.1, 1.4)); }
   const R = (m.kick ? m.rr : f.W.reach * m.r) + .45 + f.charge * .5;
   for (const t of G.fighters.values()) {
     if (t === f || t.dead || t.gone || f.hits.has(t.id)) continue; t.mid(a); const dx = a.x - f.pos.x, dz = a.z - f.pos.z, d = Math.hypot(dx, dz); if (d > R || Math.abs(a.y - f.pos.y - 1.15) > (m.chase ? 2.6 : 2)) continue;
