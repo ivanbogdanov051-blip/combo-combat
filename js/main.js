@@ -8,6 +8,7 @@ import './combat.js';
 import './abilities.js';
 import './combos.js';
 import './finishers.js';
+import './scenes.js';
 import './game.js';
 import './net.js';
 import './bots.js';

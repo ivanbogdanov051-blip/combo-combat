@@ -86,16 +86,28 @@ Buy one in the shop under Finishers and equip it. Knock somebody out while you a
 | Finisher | Coins | What happens |
 | --- | --- | --- |
 | One Finger | 2500 | One flick, a short silence, and they are gone |
-| Thousand Fists | 3500 | A storm of punches and an uppercut |
-| Knockback Punch | 5000 | Dash back, charge, and a punch that turns the wind into a sound wave |
+| Home Run | 3000 | Point at the sky, pull out a bat and send them exactly there |
+| Thousand Fists | 3500 | A storm of punches from you and three copies, then an uppercut |
+| Pinball | 4000 | Kicked around like a ball, faster and faster, then a bicycle kick |
+| One Cut | 4500 | One draw of the katana, too fast to see. The world goes grey until you sheathe it |
+| Knockback Punch | 5000 | Dash back, charge while rocks lift off the floor, and a punch that turns the wind into a sound wave |
 | Frozen Tomb | 6000 | A block of ice that bursts when you snap your fingers. Freezes |
+| Sky Driver | 6500 | Grab them, spin up into the air and drive them head first into the floor |
 | Cyclone Throw | 7000 | Swing them round in a whirlwind and let go |
 | Meteor Kick | 8000 | Kick them up, follow, and come down burning |
 | Earthbreaker | 9000 | Rock spikes run through the floor |
+| Shadow Army | 9500 | Five shadow copies step out and all six of you strike at once |
+| Sword Storm | 10500 | Two dozen swords fall in around them, then one giant blade |
 | Thunder God | 11000 | Six cuts in a blink, then lightning |
+| Star Cannon | 12000 | A ball of light between your hands, fired as a beam across the arena |
 | Heaven's Blade | 13000 | A sword of light as long as a house |
+| Time Stop | 14500 | Time stands still while you hang thirty knives around them |
+| Titan's Hand | 15000 | A stone hand grabs them, turns into a fist and smashes down |
 | Black Hole | 16000 | Pulls in everybody around, then bursts |
+| Dragon's Wrath | 18000 | A dragon of fire climbs out of the floor, circles the arena and crashes down |
 | Supernova | 20000 | A small sun, dropped on the arena |
+
+The scenes use slow motion, hit-stops, a camera that rolls and shakes, shock waves that bend the picture, and rocks that tear out of the floor.
 
 Strong bots have finishers too.
 
@@ -115,9 +127,9 @@ Nothing in Style makes you stronger.
 - `js/data.js`: every number in the game (weapons, moves, combo tree, abilities, prices)
 - `js/anim.js`: attack poses. `js/rig.js`: the character, inverse kinematics, ragdoll
 - `js/fighter.js`: what a fighter can do. `js/combat.js`: hits, blocks, parries. `js/abilities.js`: most of the abilities. `js/combos.js`: the effects of the deep combos
-- `js/finishers.js`: the finisher scenes (poses, effects, camera). Their prices and damage are `FINS` in `js/data.js`
+- `js/finishers.js`: the finisher engine (timeline, camera, slow motion, rocks) and the first 11 scenes. `js/scenes.js`: the other 10, with their props (bat, stone hand, dragon). Prices and damage are `FINS` in `js/data.js`
 - `js/wardrobe.js`: skins, hats, pets and the rest. `js/looks.js`: draws them, with cloth and pet movement
-- `js/weapons.js`: the weapon models. `js/emotes.js`: gestures and dances. `js/social.js`: chat, speech bubbles and the emote menu
+- `js/weapons.js`: the weapon models. `js/steel.js`: the flying swords, knives and blades of abilities and finishers. `js/emotes.js`: gestures and dances. `js/social.js`: chat, speech bubbles and the emote menu
 - `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)
 - `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)
 

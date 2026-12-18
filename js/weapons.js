@@ -1,14 +1,15 @@
 // 3D models of the weapons. Blades point along +y, the cutting edge looks to +z, the hand is at the origin.
 import * as THREE from '../lib/three.js';
 import { WEAPONS } from './data.js';
+import { G } from './core.js';
 
 const flat = g => { g = g.index ? g.toNonIndexed() : g; g.deleteAttribute('uv'); g.computeVertexNormals(); return g; };
 const box = (x, y, z, px = 0, py = 0, pz = 0, rx = 0) => { const g = new THREE.BoxGeometry(x, y, z); if (rx) g.rotateX(rx); return flat(g.translate(px, py, pz)); };
 const cyl = (a, b, h, y, n = 8) => flat(new THREE.CylinderGeometry(a, b, h, n).translate(0, y, 0));
-// a blade with a diamond shaped cut. w(t) is the width at t = 0..1, bend pushes the middle line sideways
+// a blade with ground edges, flat shoulders and (if it is wide enough) a groove down the middle. w(t) is the width at t = 0..1, bend pushes the middle line sideways
 function blade(len, y0, w, th, bend = () => 0, n = 14) {
-  const p = [], at = t => { const y = y0 + len * t, W = Math.max(.002, w(t) || 0), z = bend(t), T = Math.max(.001, th * Math.min(1, W / .05)); return [[T, y, z], [0, y, z + W], [-T, y, z], [0, y, z - W * .8]]; };
-  for (let i = 0; i < n; i++) { const a = at(i / n), b = at((i + 1) / n); for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; p.push(...a[k], ...b[j], ...b[k], ...a[k], ...a[j], ...b[j]); } }
+  const p = [], at = t => { const y = y0 + len * t, W = Math.max(.002, w(t) || 0), z = bend(t), T = Math.max(.001, th * Math.min(1, W / .05)), g = 1 - .45 * Math.min(1, Math.max(0, (W - .03) / .02)) * Math.min(1, (1 - t) * 6), P = [[0, W], [T * .7, W * .6], [T, W * .26], [T * g, 0], [T, -W * .2], [T * .7, -W * .48], [0, -W * .8]]; return [...P, ...P.slice(1, 6).reverse().map(([x, q]) => [-x, q])].map(([x, q]) => [x, y, z + q]); };
+  for (let i = 0; i < n; i++) { const a = at(i / n), b = at((i + 1) / n); for (let k = 0; k < 12; k++) { const j = (k + 1) % 12; p.push(...a[k], ...b[j], ...b[k], ...a[k], ...a[j], ...b[j]); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.computeVertexNormals(); return g;
 }
 // a flat plate with a sharp edge all around. pts: outline as [z, y], th: half thickness in the middle
@@ -26,6 +27,11 @@ const taper = (w, tip = .86) => t => t < tip ? w * (1 - t * .25) : w * (1 - tip 
 const M = {
   steel: new THREE.MeshStandardMaterial({ color: 0xdde5ee, metalness: .95, roughness: .26, envMapIntensity: 2.2, side: THREE.DoubleSide }), dark: new THREE.MeshStandardMaterial({ color: 0x24262b, metalness: .5, roughness: .55, side: THREE.DoubleSide }),
   gold: new THREE.MeshStandardMaterial({ color: 0xc99745, metalness: 1, roughness: .32 }), grip: new THREE.MeshStandardMaterial({ color: 0x4a2c1e, roughness: .9 }),
+};
+// brushed along the blade, with worn spots and a few scratches
+M.steel.onBeforeCompile = s => {
+  s.uniforms.uN = G.arena.u.uN; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvO=position;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vO; uniform sampler2D uN;').replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp(roughness+(bn.b-.5)*.22+smoothstep(.55,.8,sp.r)*.22-.06,.06,1.);').replace('#include <color_fragment>', '#include <color_fragment>\nvec4 bn=texture2D(uN,vec2(vO.z*14.+vO.x*9.,vO.y*.4)), sp=texture2D(uN,vO.yz*3.1); diffuseColor.rgb*=.84+bn.b*.18+sp.g*.1;');
 };
 const glow = (c, k = 2.2) => new THREE.MeshStandardMaterial({ color: 0x111111, emissive: c, emissiveIntensity: k, roughness: .4 });
 

@@ -50,8 +50,8 @@ const simulate = (dt, real) => {
 };
 const frame = now => {
   requestAnimationFrame(frame); const real = Math.min((now - last) / 1000, .1); last = now; if (!(real > 0)) return; const dt = simulate(real, real);
-  G.drawn = 0; for (const f of G.fighters.values()) if (G.drawn < MAXF) f.draw(dt); G.bodies.count = G.drawn * PER; G.bodies.instanceMatrix.needsUpdate = G.bodies.instanceColor.needsUpdate = G.bodies.geometry.attributes.aGlow.needsUpdate = G.bodies.geometry.attributes.aSkin.needsUpdate = true; G.looks.flush();
-  G.player.camera(real); G.ui.social(); G.arena.frame(dt); g.spikes(dt); G.fx.frame(dt); G.render.frame(real); G.render.govern(real); G.ui.frame(real); G.music(real);
+  G.drawn = 0; for (const f of G.fighters.values()) if (G.drawn < MAXF) f.draw(dt); G.finish.draw(); G.bodies.count = G.drawn * PER; G.bodies.instanceMatrix.needsUpdate = G.bodies.instanceColor.needsUpdate = G.bodies.geometry.attributes.aGlow.needsUpdate = G.bodies.geometry.attributes.aSkin.needsUpdate = true; G.looks.flush();
+  G.player.camera(real); G.ui.social(); G.arena.frame(dt); g.spikes(dt); G.finish.frame(dt); G.fx.frame(dt); G.render.frame(real); G.render.govern(real); G.ui.frame(real); G.music(real);
 };
 g.run = () => { last = performance.now(); requestAnimationFrame(frame);
   // a hidden tab gets no frames, but other players still need this machine

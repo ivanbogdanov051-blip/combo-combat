@@ -296,7 +296,19 @@ export const FINS = {
   hole:     { name: 'Black Hole', cost: 16000, R: 11, d: 62, desc: 'You throw a black hole. It pulls in everybody around, swallows them and bursts.' },
   nova:     { name: 'Supernova', cost: 20000, R: 15, d: 80, desc: 'You rise into the air, build a small sun over your head and drop it on them.' },
 };
-export const FLIST = Object.keys(FINS);
+Object.assign(FINS, {
+  homer:    { name: 'Home Run', cost: 3000, R: 7, d: 25, desc: 'You point at the sky, pull out a bat and send them exactly where you pointed.' },
+  pinball:  { name: 'Pinball', cost: 4000, R: 7.5, d: 30, desc: 'You kick them around like a ball, faster and faster, then finish with a bicycle kick.' },
+  iai:      { name: 'One Cut', cost: 4500, R: 8, d: 34, desc: 'One draw of the sword, too fast to see. They only notice when you put it back.' },
+  driver:   { name: 'Sky Driver', cost: 6500, R: 9, d: 40, desc: 'You grab them, spin up high into the air and drive them head first into the floor.' },
+  six:      { name: 'Shadow Army', cost: 9500, R: 9.5, d: 46, desc: 'Five shadow copies of you step out, and all six of you strike at once.' },
+  storm:    { name: 'Sword Storm', cost: 10500, R: 10, d: 50, desc: 'Two dozen swords appear in the air around them and fall in, then one giant blade.' },
+  cannon:   { name: 'Star Cannon', cost: 12000, R: 10, d: 54, desc: 'You charge a ball of light between your hands and fire it as a beam across the arena.' },
+  time:     { name: 'Time Stop', cost: 14500, R: 10, d: 58, desc: 'You snap your fingers and time stands still. You hang knives all around them, then let it run again.' },
+  titan:    { name: "Titan's Hand", cost: 15000, R: 11, d: 62, desc: 'A giant stone hand bursts out of the floor, grabs them, turns into a fist and smashes down.' },
+  dragon:   { name: "Dragon's Wrath", cost: 18000, R: 13, d: 72, desc: 'A dragon of fire climbs out of the floor, circles the arena and crashes down on them.' },
+});
+export const FLIST = Object.keys(FINS).sort((a, b) => FINS[a].cost - FINS[b].cost);
 
 export const COLORS = ['#2fb8b0', '#e0533d', '#4a7dff', '#f0a92e', '#8b5cf0', '#4fb83f', '#ee6fa8', '#d7dde2', '#3a4048', '#b98a4e'];
 export const RANKS = [[3, 'Nice'], [6, 'Brutal'], [10, 'Savage'], [16, 'Vicious'], [24, 'Unreal'], [35, 'Godlike']];

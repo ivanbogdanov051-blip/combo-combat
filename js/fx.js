@@ -2,8 +2,9 @@
 import * as THREE from '../lib/three.js';
 import { G, V, rand, clamp, lerp, $ } from './core.js';
 import { PER, bodyMesh } from './rig.js';
+import { steel } from './steel.js';
 
-const F = G.fx = {}, col = new THREE.Color(), a = V(), b = V(), c = V(), o3 = new THREE.Object3D();
+const F = G.fx = { tempo: 1 }, col = new THREE.Color(), a = V(), b = V(), c = V(), o3 = new THREE.Object3D();
 const rgb = h => { col.set(h); return [col.r, col.g, col.b]; };
 
 // ---------- particles: one draw call, simulated here ----------
@@ -133,9 +134,17 @@ function stepGhosts(dt) { const A = gmesh.instanceColor.array; let on = false; f
 
 // ---------- flying blades of light: daggers, lances, swords from the sky ----------
 // q: { p: position, d: where it points, s: size, c: color, life, move(q, dt, age) }
-const BN = 72, blades = []; let bmesh; const up = V(0, 1, 0);
+// k: a real one (sword, knife, katana, great, star, bat) instead of a shard of light. w: where its edge should look, r: turn around itself,
+// g: how much it glows, grow: how long it takes to form, burn: how long it takes to burn away, form(q): or how far it is made right now
+const BN = 72, blades = []; let bmesh, sm; const up = V(0, 1, 0), mx = new THREE.Matrix4(), X = V(), Y = V(), Z = V(), last = V();
 F.blade = q => { if (blades.length >= BN) blades.shift(); q.t = 0; q.c = rgb(q.c); blades.push(q); return q; };
-function stepBlades(dt) { let n = 0; for (let i = blades.length - 1; i >= 0; i--) { const q = blades[i]; q.t += dt; q.move?.(q, dt, q.t); if (q.t >= q.life) { blades.splice(i, 1); continue; } o3.position.copy(q.p); o3.quaternion.setFromUnitVectors(up, a.copy(q.d).normalize()); const s = q.s * Math.min(1, q.t * 12 + .2) * Math.min(1, (q.life - q.t) * 8); o3.scale.setScalar(Math.max(.001, s)); o3.updateMatrix(); bmesh.setMatrixAt(n, o3.matrix); bmesh.instanceColor.setXYZ(n++, ...q.c); } bmesh.count = n; bmesh.visible = n > 0; bmesh.instanceMatrix.needsUpdate = bmesh.instanceColor.needsUpdate = true; o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); }
+function stepBlades(dt) { let n = 0; for (let i = blades.length - 1; i >= 0; i--) { const q = blades[i]; q.t += dt; last.copy(q.p); q.move?.(q, dt, q.t); if (q.t >= q.life) { blades.splice(i, 1); continue; } if (q.k) { real(q, dt); continue; } o3.position.copy(q.p); o3.quaternion.setFromUnitVectors(up, a.copy(q.d).normalize()); const s = q.s * Math.min(1, q.t * 12 + .2) * Math.min(1, (q.life - q.t) * 8); o3.scale.setScalar(Math.max(.001, s)); o3.updateMatrix(); bmesh.setMatrixAt(n, o3.matrix); bmesh.instanceColor.setXYZ(n++, ...q.c); } bmesh.count = n; bmesh.visible = n > 0; bmesh.instanceMatrix.needsUpdate = bmesh.instanceColor.needsUpdate = true; o3.rotation.set(0, 0, 0); o3.scale.setScalar(1); sm.done(); }
+const real = (q, dt) => {
+  Y.copy(q.d).normalize(); if (q.w) Z.copy(q.w); else Z.set(Y.z + .31, .17, -Y.x + .05); X.crossVectors(Y, Z); if (X.lengthSq() < 1e-6) X.set(1, 0, 0).cross(Y); X.normalize(); Z.crossVectors(X, Y); if (q.r) { const c = Math.cos(q.r), s = Math.sin(q.r); a.copy(X).multiplyScalar(c).addScaledVector(Z, -s); Z.multiplyScalar(c).addScaledVector(X, s); X.copy(a); }
+  const s = q.s; mx.makeBasis(X.multiplyScalar(s), Y.multiplyScalar(s), Z.multiplyScalar(s)).setPosition(q.p); const made = q.form ? q.form(q) : Math.min(1, q.t / (q.grow ?? .16), (q.life - q.t) / (q.burn ?? .22)); sm.add(q.k, mx, q.c, clamp(made), q.g ?? 1);
+  // fast ones leave a streak of light behind
+  const l = q.p.distanceTo(last); if (q.t > .02 && l > dt * 9 && l < 4) { a.subVectors(q.p, last); F.part(q.p.x, q.p.y, q.p.z, a.x, a.y, a.z, .12, q.c[0] * 2, q.c[1] * 2, q.c[2] * 2, .55, .05 * Math.min(3, s), 0, 0, 0, 1, 1, Math.min(2.5, l * 4)); }
+};
 
 // ---------- damage numbers ----------
 const nums = []; let ni = 0;
@@ -151,13 +160,13 @@ F.init = () => {
   F.crackTex = crackTexture(); decalMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uT: { value: 0 }, uC: { value: new THREE.Color() }, uM: { value: null } }, vertexShader: VS, fragmentShader: 'uniform float uT; uniform vec3 uC; uniform sampler2D uM; varying vec2 vU; void main(){ vec4 t=texture2D(uM,vU); float f=smoothstep(1.,.7,uT), open=smoothstep(0.,.03,uT); float heat=exp(-uT*9.); float d=clamp(t.r+t.g*.6+t.b*.45,0.,1.)*.82*f*open; gl_FragColor=vec4(uC*(t.r*1.8+t.g*.3)*heat*open,d);' + END });
   for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xffffff, 0, 14, 1.8); sc.add(l); flashes.push({ l, k: 0, d: 1 }); }
   gmesh = bodyMesh(PER * GH, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'varying vec3 vN2,vE,vC; void main(){ vC=instanceColor; vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vE=normalize(-p.xyz); vN2=normalize(normalMatrix*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying vec3 vN2,vE,vC; void main(){ float f=pow(clamp(1.-abs(dot(vN2,vE)),0.,1.),1.5); gl_FragColor=vec4(vC*(.18+f*1.3),1.);' + END }), false); gmesh.count = PER * GH; gmesh.instanceColor.array.fill(0); gmesh.visible = false; sc.add(gmesh);
-  bmesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0).scale(.07, .6, .13), new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vN2,vE,vC; void main(){ vC=instanceColor; vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vE=normalize(-p.xyz); vN2=normalize(normalMatrix*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying vec3 vN2,vE,vC; void main(){ float f=abs(dot(normalize(vN2),vE)); gl_FragColor=vec4(mix(vC*1.5,vec3(1.),f*f*f*.3)*(.55+f*1.1),1.);' + END }), BN); bmesh.setColorAt(0, col.set(0xffffff)); bmesh.geometry.computeVertexNormals(); bmesh.frustumCulled = false; bmesh.count = 0; sc.add(bmesh);
+  bmesh = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0).scale(.07, .6, .13), new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vN2,vE,vC; void main(){ vC=instanceColor; vec4 p=modelViewMatrix*instanceMatrix*vec4(position,1.); vE=normalize(-p.xyz); vN2=normalize(normalMatrix*mat3(instanceMatrix)*normal); gl_Position=projectionMatrix*p; }', fragmentShader: 'varying vec3 vN2,vE,vC; void main(){ float f=abs(dot(normalize(vN2),vE)); gl_FragColor=vec4(mix(vC*1.5,vec3(1.),f*f*f*.3)*(.55+f*1.1),1.);' + END }), BN); bmesh.setColorAt(0, col.set(0xffffff)); bmesh.geometry.computeVertexNormals(); bmesh.frustumCulled = false; bmesh.count = 0; sc.add(bmesh); sm = F.steel = steel(sc, 40);
   const box = $('nums'); for (let i = 0; i < 26; i++) { const e = document.createElement('div'); e.className = 'num'; box.append(e); nums.push({ e }); }
 };
 let fire = 0;
 F.frame = dt => {
   fire += dt; while (fire > .05) { fire -= .05; for (const f of G.arena.fires) { if (G.focus && f.distanceToSquared(G.focus) > 45 * 45) continue; F.part(f.x + rand(-.4, .4), f.y, f.z + rand(-.4, .4), rand(-.2, .2), rand(1.6, 3.2), rand(-.2, .2), rand(.45, .95), 2.5, .72, .14, .6, rand(.4, .75), -.45, 0, .3, 4, 1); if (Math.random() < .25) F.part(f.x, f.y + .3, f.z, rand(-.8, .8), rand(2, 5), rand(-.8, .8), rand(.8, 2), 4, 1.4, .35, 1, .022, 0, -1, .6, 1, 1); if (Math.random() < .1) F.part(f.x, f.y + 1, f.z, rand(-.2, .2), 1.6, rand(-.2, .2), 2, .05, .05, .06, .3, .5, .7, -.3, .4, 2, 0); }
     const q = G.focus; if (q && Math.random() < .7 * G.render.L.parts) F.part(q.x + rand(-16, 16), rand(.2, 7), q.z + rand(-16, 16), rand(-.5, .5), rand(.1, .6), rand(-.5, .5), rand(2, 5), 2.4, .9, .3, .8, rand(.012, .03), 0, 0, 0, 0, 1); }
-  for (const r of rings) if (r.m.visible) stepRing(r, dt); for (const d of decals) if (d.m.visible) { d.t += dt / d.life; d.m.material.uniforms.uT.value = d.t; if (d.t >= 1) d.m.visible = false; } for (const l of flashes) { l.k = Math.max(0, l.k - l.d * dt); l.l.intensity = l.k; }
-  for (const t of trails) if (t.s.length || t.m.visible) t.step(dt); stepBits(dt); stepBlades(dt); stepGhosts(dt); stepParts(dt); stepNums(dt);
+  const real = dt; dt *= F.tempo; for (const r of rings) if (r.m.visible) stepRing(r, dt); for (const d of decals) if (d.m.visible) { d.t += dt / d.life; d.m.material.uniforms.uT.value = d.t; if (d.t >= 1) d.m.visible = false; } for (const l of flashes) { l.k = Math.max(0, l.k - l.d * dt); l.l.intensity = l.k; }
+  for (const t of trails) if (t.s.length || t.m.visible) t.step(real); stepBits(dt); stepBlades(real); stepGhosts(dt); stepParts(dt); stepNums(dt);
 };

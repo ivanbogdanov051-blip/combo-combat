@@ -50,24 +50,27 @@ const BLEND = ao => pass(`uniform sampler2D tCur,tHist,tDepth,tAO; uniform mat4 
 const DOWN = pass(`uniform sampler2D t; uniform vec2 uPx; uniform float uCutoff; void main(){ vec3 c=texture2D(t,vUv).rgb*4.; c+=texture2D(t,vUv+uPx).rgb+texture2D(t,vUv-uPx).rgb+texture2D(t,vUv+vec2(uPx.x,-uPx.y)).rgb+texture2D(t,vUv+vec2(-uPx.x,uPx.y)).rgb; c/=8.; if(uCutoff>0.){ float l=max(c.r,max(c.g,c.b)); c=min(c,vec3(24.))*smoothstep(uCutoff*.6,uCutoff*1.7,l); } gl_FragColor=vec4(c,1.); }`, { t: null, uPx: V2(), uCutoff: 0 });
 const UP = pass(`uniform sampler2D t,t2; uniform vec2 uPx; void main(){ vec3 c=texture2D(t,vUv+vec2(uPx.x*2.,0.)).rgb+texture2D(t,vUv-vec2(uPx.x*2.,0.)).rgb+texture2D(t,vUv+vec2(0.,uPx.y*2.)).rgb+texture2D(t,vUv-vec2(0.,uPx.y*2.)).rgb; c+=2.*(texture2D(t,vUv+uPx).rgb+texture2D(t,vUv-uPx).rgb+texture2D(t,vUv+vec2(uPx.x,-uPx.y)).rgb+texture2D(t,vUv+vec2(-uPx.x,uPx.y)).rgb); gl_FragColor=vec4(c/12.*.95+texture2D(t2,vUv).rgb,1.); }`, { t: null, t2: null, uPx: V2() });
 
-const FINAL = dof => pass(`uniform sampler2D tDiffuse,tBloom,tSoft; uniform float uBlur,uCA,uHurt,uTime,uGray,uGlow; uniform vec2 uCenter,uSPx; ${VIEWZ}
+const FINAL = dof => pass(`uniform sampler2D tDiffuse,tBloom,tSoft; uniform float uBlur,uCA,uHurt,uTime,uGray,uGlow,uAsp,uVig; uniform vec2 uCenter,uSPx; uniform vec4 uWv[3]; ${VIEWZ}
   vec3 aces(vec3 v){ const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777), b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);
     v=a*v; vec3 n=v*(v+.0245786)-.000090537, d=v*(.983729*v+.432951)+.238081; return clamp(b*(n/d),0.,1.); }
   void main(){
-    vec2 d=vUv-uCenter; float r=dot(d,d); vec3 c;
-    if(uBlur>.002){ c=vec3(0.); for(int i=0;i<8;i++){ float k=1.-uBlur*.12*float(i)/7.*smoothstep(.0,.16,r); c+=texture2D(tDiffuse,uCenter+d*k).rgb; } c/=8.; } else c=texture2D(tDiffuse,vUv).rgb;
-    if(uCA>.002){ vec2 o=d*r*uCA*.04; c.r=mix(c.r,texture2D(tDiffuse,vUv-o).r,.9); c.b=mix(c.b,texture2D(tDiffuse,vUv+o).b,.9); }
+    // the air bends where a shock wave runs (w > 0), and around something heavy (radius below 0)
+    vec2 U=vUv; for(int i=0;i<3;i++){ vec4 w=uWv[i]; if(w.w==0.) continue; vec2 e=(vUv-w.xy)*vec2(uAsp,1.); float l=length(e)+1e-4; vec2 n=e/l/vec2(uAsp,1.);
+      if(w.z>0.){ float k=(l-w.z)/(w.z*.2+.012); U+=n*k*exp(-k*k)*w.w*2.; } else { float R=-w.z; U-=n*w.w*R*R/(l+R*.3)*smoothstep(R*5.,R*1.2,l); } }
+    vec2 d=U-uCenter; float r=dot(d,d); vec3 c;
+    if(uBlur>.002){ c=vec3(0.); for(int i=0;i<8;i++){ float k=1.-uBlur*.12*float(i)/7.*smoothstep(.0,.16,r); c+=texture2D(tDiffuse,uCenter+d*k).rgb; } c/=8.; } else c=texture2D(tDiffuse,U).rgb;
+    if(uCA>.002){ vec2 o=d*r*uCA*.04; c.r=mix(c.r,texture2D(tDiffuse,U-o).r,.9); c.b=mix(c.b,texture2D(tDiffuse,U+o).b,.9); }
     #ifdef USE_DOF
       float z=vz(vUv), far=smoothstep(16.,60.,z); if(far>.01){ vec2 s=uSPx*(.45+far*.55); vec3 b=texture2D(tSoft,vUv+s).rgb+texture2D(tSoft,vUv-s).rgb+texture2D(tSoft,vUv+vec2(s.x,-s.y)).rgb+texture2D(tSoft,vUv+vec2(-s.x,s.y)).rgb; c=mix(c,b*.25,min(1.,far*1.5)); }
     #endif
-    c+=texture2D(tBloom,vUv).rgb*uGlow;
+    c+=texture2D(tBloom,U).rgb*uGlow;
     c=min(max(c,vec3(0.)),vec3(60.))*1.26; c=aces(c);
     float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.08-uGray*.85); c=mix(c*vec3(.95,1.,1.06),c*vec3(1.05,1.,.95),smoothstep(.1,.75,l)); c=mix(c,c*c*(3.-2.*c),.12);
-    vec2 q=vUv-.5; float v=dot(q,q); c*=1.-v*.5; c=mix(c,c*vec3(1.2,.35,.3),uHurt*smoothstep(.12,.5,v));
+    vec2 q=vUv-.5; float v=dot(q,q); c*=1.-v*uVig; c=mix(c,c*vec3(1.2,.35,.3),uHurt*smoothstep(.12,.5,v));
     c=pow(c,vec3(1./2.2)); c+=(fract(sin(dot(vUv*vec2(912.1,731.7)+fract(uTime),vec2(12.9898,78.233)))*43758.5453)-.5)*.011;
-    gl_FragColor=vec4(c,1.); }`, { tDiffuse: null, tBloom: null, tSoft: null, tDepth: null, uNF: V2(), uBlur: 0, uCA: 0, uHurt: 0, uTime: 0, uGray: 0, uGlow: .3, uCenter: V2(.5, .5), uSPx: V2() }, dof ? { USE_DOF: '' } : {});
+    gl_FragColor=vec4(c,1.); }`, { tDiffuse: null, tBloom: null, tSoft: null, tDepth: null, uNF: V2(), uBlur: 0, uCA: 0, uHurt: 0, uTime: 0, uGray: 0, uGlow: .3, uAsp: 1, uVig: .5, uWv: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()], uCenter: V2(.5, .5), uSPx: V2() }, dof ? { USE_DOF: '' } : {});
 
-const R = G.render = { punch: 0, ca: 0, hurt: 0, trauma: 0, gray: 0, fov: 62, level: 'high', L: LEVELS.high, cut: true, n: 0 };
+const R = G.render = { punch: 0, ca: 0, hurt: 0, trauma: 0, gray: 0, cine: 0, mono: 0, fov: 62, level: 'high', L: LEVELS.high, cut: true, n: 0 };
 R.init = canvas => {
   const r = R.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
@@ -111,14 +114,25 @@ R.hit = (n, p) => { if (p && G.focus) n *= clamp(1.25 - p.distanceTo(G.focus) / 
 const up = V(), right = V();
 let slow = 0, good = 0, n = 0, sum = 0;
 R.frame = dt => {
-  const c = R.camera; R.trauma = Math.max(0, R.trauma - dt * 1.7); R.punch *= Math.exp(-dt * 9); R.ca *= Math.exp(-dt * 6); R.hurt *= Math.exp(-dt * 2.2); R.gray = lerp(R.gray, G.me?.dead ? .75 : 0, 1 - Math.exp(-dt * 3));
+  R.dtw = dt;
+  const c = R.camera; R.trauma = Math.max(0, R.trauma - dt * 1.7); R.punch *= Math.exp(-dt * 9); R.ca *= Math.exp(-dt * 6); R.hurt *= Math.exp(-dt * 2.2); R.gray = lerp(R.gray, R.cine > .3 ? R.mono : G.me?.dead ? .75 : 0, 1 - Math.exp(-dt * (R.cine > .3 ? 7 : 3)));
   if (G.save.set.shake && R.trauma > .01) {
     const t = performance.now() / 1000, s = R.trauma * R.trauma; right.set(1, 0, 0).applyQuaternion(c.quaternion); up.set(0, 1, 0).applyQuaternion(c.quaternion);
     c.position.addScaledVector(right, Math.sin(t * 61) * s * .28).addScaledVector(up, Math.sin(t * 53 + 2) * s * .28); c.rotateZ(Math.sin(t * 47 + 1) * s * .045);
   }
   const f = R.fov - R.punch * 7; if (Math.abs(c.fov - f) > .02) { c.fov = f; c.updateProjectionMatrix(); }
   const u = R.final.uniforms, low = G.me && !G.me.dead && G.playing ? clamp(1 - G.me.hp / (G.me.maxHp * .3)) * (.45 + Math.sin(G.time * 5) * .12) : 0;
-  u.uBlur.value = R.punch; u.uCA.value = R.ca + R.hurt * .5; u.uHurt.value = Math.max(R.hurt * .8, low); u.uTime.value = G.time; u.uGray.value = R.gray; R.paint();
+  u.uBlur.value = R.punch; u.uCA.value = R.ca + R.hurt * .5; u.uHurt.value = Math.max(R.hurt * .8, low); u.uTime.value = G.time; u.uGray.value = R.gray; u.uAsp.value = c.aspect; u.uVig.value = .5 + R.cine * .55; bend(c, u.uWv.value); R.paint();
+};
+// ---------- bent air ----------
+// a ring that runs outwards from p (size: radius in metres), or with lens: something heavy that pulls the picture towards itself
+const waves = [], wq = V(), wr = V();
+R.warp = (p, size, life = .55, str = 1, lens = false) => { if (G.save.set.shake === false && !lens) str *= .5; const w = waves.length < 3 ? (waves.push({}), waves.at(-1)) : waves.reduce((x, y) => y.t / y.life > x.t / x.life ? y : x); Object.assign(w, { p: p.clone ? p.clone() : V(p.x, p.y, p.z), size, life, str, lens, t: 0 }); return w; };
+const bend = (c, out) => {
+  const dt = Math.min(.05, R.dtw || .016); for (let i = 0; i < 3; i++) { const w = waves[i], o = out[i]; o.set(0, 0, 0, 0); if (!w) continue; w.t += dt; const k = w.t / w.life; if (k >= 1) { waves.splice(i, 1); i--; continue; }
+    wq.copy(w.p).project(c); if (wq.z > 1 || Math.abs(wq.x) > 2.5 || Math.abs(wq.y) > 2.5) continue; wr.setFromMatrixColumn(c.matrixWorld, 0).multiplyScalar(w.lens ? w.size : w.size * (.15 + .85 * (1 - (1 - k) ** 2))).add(w.p).project(c); const r = Math.abs(wr.x - wq.x) * .5 * c.aspect;
+    o.set(wq.x * .5 + .5, wq.y * .5 + .5, w.lens ? -Math.min(.25, r) : Math.min(1.2, r), w.lens ? w.str * .5 * Math.min(1, k * 6, (1 - k) * 6) : w.str * .022 * (1 - k) ** 1.5); }
+  for (let i = 0; i < 3; i++) if (!waves[i]) out[i].set(0, 0, 0, 0);
 };
 // Keeps the game smooth: lowers the resolution first, then the level.
 R.govern = dt => {
