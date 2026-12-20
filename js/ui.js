@@ -3,6 +3,8 @@ import { G, $, clamp, xpNeed, V, SLOTS } from './core.js';
 import { WEAPONS, WLIST, MOVES, TREE, LEARN, FREE, ABILS, UPS, upCost, POTS, COLORS, RANKS, FINS, FLIST } from './data.js';
 import { weaponModel } from './weapons.js';
 import { LOOKS, SLOTN, SLOTL } from './wardrobe.js';
+import { IU } from './env.js';
+import { makeName } from './safe.js';
 
 const U = G.ui = { open: null }, sv = G.save, el = (c, t, p) => { const e = document.createElement('div'); e.className = c; if (t !== undefined) e.textContent = t; p?.append(e); return e; };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -46,7 +48,7 @@ U.feed = (t, c = '') => { const e = el('fl ' + c, t, $('feed')); setTimeout(() =
 U.kill = (f, t, how) => { const e = U.feed('', f === G.me ? 'me' : t === G.me ? 'bad' : ''); e.innerHTML = f ? `<b style="color:${f.color}">${esc(f.name)}</b> <i>${esc(how)}</i> <b style="color:${t.color}">${esc(t.name)}</b>` : `<b style="color:${t.color}">${esc(t.name)}</b> <i>was beaten by ${esc(how)}</i>`; };
 U.toast = (t, c = '', s = 3.2) => { const e = el('toast ' + c, t, $('toasts')); setTimeout(() => e.remove(), s * 1000); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); };
 U.dead = (f, how) => { $('dead').classList.toggle('on', f !== null); if (f !== null) $('deadw').textContent = f ? `${f.name} got you with ${how}` : `Beaten by ${how || 'the arena'}`; };
-U.net = () => { const n = G.net.count(), s = G.net.state; $('net').textContent = s === 'online' ? n > 1 ? `${n} players here` : 'Online, waiting for players' : s === 'connecting' ? 'Connecting…' : 'Offline, bots only'; $('net').dataset.s = s; if (G.playing) boardT = 0; };
+U.net = () => { const n = G.net.count(), s = G.net.state; $('net').textContent = s === 'online' ? n > 1 ? `${n} players here` : IU ? 'Online, waiting for players. The bots fight you meanwhile' : 'Online, waiting for players' : s === 'connecting' ? 'Connecting…' : IU && !G.net.online ? 'Bots only. Pick Play online to meet other players' : 'Offline, bots only'; for (const b of document.querySelectorAll('.onl')) { b.disabled = s !== 'offline'; b.textContent = s === 'online' ? 'Online' : s === 'connecting' ? 'Connecting…' : G.net.online ? 'Reconnect' : 'Play online'; } $('net').dataset.s = s; if (G.playing) boardT = 0; };
 U.viewBtn = () => { $('viewb').classList.toggle('act', sv.set.view === 'first'); if (U.open === 'menu') menu(); };
 U.lockBtn = () => $('lockb').classList.toggle('act', !!G.lock);
 const board = () => { const l = [...G.fighters.values()].filter(f => f.id !== 'doll').sort((p, q) => q.kills - p.kills || q.lvl - p.lvl), big = $('board').classList.contains('big'), me = l.indexOf(G.me); let s = ''; l.forEach((f, i) => { if (!big && i > 2 && i !== me) return; s += `<div class="${f === G.me ? 'me' : ''}"><i>${i + 1}</i><em style="background:${f.color}"></em><span>${esc(f.name)}</span>${f.id === G.leader ? '<u>bounty</u>' : ''}<b>${f.kills}</b>${big ? `<small>level ${f.lvl}</small>` : ''}</div>`; }); $('board').innerHTML = s; };
@@ -101,10 +103,20 @@ function menu() {
   $('resume').textContent = G.playing ? 'Back to the fight' : 'Close';
 }
 U.init = () => {
-  $('name').value = sv.name; $('play').onclick = () => G.game.play(); $('shopb').onclick = () => U.toggle('shop'); $('menub').onclick = () => U.toggle('menu'); $('viewb').onclick = () => { G.player.view(); $('viewb').blur(); }; U.viewBtn(); $('tshop').onclick = () => U.toggle('shop'); $('tlook').onclick = () => U.toggle('shop', 'look'); $('tmenu').onclick = () => U.toggle('menu'); for (const b of document.querySelectorAll('.x')) b.onclick = () => { U.close(); G.player.grab(); }; $('resume').onclick = () => { U.close(); G.player.grab(); };
+  if (IU) arenaInit(); else $('name').value = sv.name; $('play').onclick = () => G.game.play(); $('shopb').onclick = () => U.toggle('shop'); $('menub').onclick = () => U.toggle('menu'); $('viewb').onclick = () => { G.player.view(); $('viewb').blur(); }; U.viewBtn(); $('tshop').onclick = () => U.toggle('shop'); $('tlook').onclick = () => U.toggle('shop', 'look'); $('tmenu').onclick = () => U.toggle('menu'); for (const b of document.querySelectorAll('.x')) b.onclick = () => { U.close(); G.player.grab(); }; $('resume').onclick = () => { U.close(); G.player.grab(); };
   $('tabs').onclick = e => { const t = e.target.closest('[data-t]'); if (t) { tab = t.dataset.t; G.sfx('ui'); shop(); } }; $('list').onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; G.audioStart(); const [k, ...v] = b.dataset.a.split(':'); ACT[k](v.join(':')); done(); };
   $('opts').onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; const [k, v] = b.dataset.s.split(':'); sv.set[k] = v === 'true' ? true : v === 'false' ? false : isNaN(v) ? v : +v; if (k === 'view') G.player.view(v); if (k === 'chat') U.chatOn(); if (k === 'quality') G.render.pickLevel(v === 'auto' ? (delete sv.autoQ, G.render.guess()) : v); G.store(); G.sfx('ui'); menu(); }; $('opts').oninput = e => { if (e.target.dataset.r) { sv.set[e.target.dataset.r] = +e.target.value; G.volume(); G.store(); } };
-  const room = () => { const r = $('room').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''); return r; }; $('go').onclick = () => { const r = room(); const u = new URL(location.href); r ? u.searchParams.set('room', r) : u.searchParams.delete('room'); history.replaceState(null, '', u); G.net.start(r); U.toast(r ? `Moved to room "${r}". Friends with the same room meet you there` : 'Moved to the public arena'); }; $('room').value = new URLSearchParams(location.search).get('room') || '';
-  $('copy').onclick = async () => { const u = new URL(location.href); if (room()) u.searchParams.set('room', room()); try { await navigator.clipboard.writeText(u.href); U.toast('Link copied', 'good'); } catch { U.toast(u.href); } }; $('od').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); G.player.press('od', true); setTimeout(() => G.player.press('od', false), 60); });
+  if (!IU) roomInit(); $('od').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); G.player.press('od', true); setTimeout(() => G.player.press('od', false), 60); });
   document.body.classList.toggle('touch', G.mobile); U.refresh(); U.net();
 };
+// the normal site: a room name in the address, and a link to share
+function roomInit() {
+  const room = () => { const r = $('room').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, ''); return r; }; $('go').onclick = () => { const r = room(); const u = new URL(location.href); r ? u.searchParams.set('room', r) : u.searchParams.delete('room'); history.replaceState(null, '', u); G.net.start(r); U.toast(r ? `Moved to room "${r}". Friends with the same room meet you there` : 'Moved to the public arena'); }; $('room').value = new URLSearchParams(location.search).get('room') || '';
+  $('copy').onclick = async () => { const u = new URL(location.href); if (room()) u.searchParams.set('room', room()); try { await navigator.clipboard.writeText(u.href); U.toast('Link copied', 'good'); } catch { U.toast(u.href); } };
+}
+// the IU Arena build: nobody types. The name comes from two word lists, and online play starts when picked
+function arenaInit() {
+  const nb = $('nameb'), show = () => { nb.textContent = sv.name; }; show();
+  nb.onclick = () => { sv.name = makeName(); show(); G.store(); G.sfx('ui'); if (G.me) { G.me.name = sv.name; G.me.drawTag(); G.net.info(); } };
+  for (const b of document.querySelectorAll('.onl')) b.onclick = () => { G.sfx('ui'); G.net.start(); if (!G.playing && b.closest('#title')) G.game.play(); };
+}

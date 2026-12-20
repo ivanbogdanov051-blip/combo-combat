@@ -31,7 +31,7 @@ export const WEAPONS = {
   volts:   { name: 'Thunder Fangs', style: 'dual', dmg: 1.2, spd: 1.4, reach: 2.35, guard: .95, brk: 1, cost: 4400, lvl: 12, col: 0xffee5a, len: .85, fx: 'chain', amb: 'bolt', desc: 'Two bolts of lightning. Sparks jump over to a second enemy.' },
   trident: { name: 'Sea Trident', style: 'spear', dmg: 1.5, spd: 1.12, reach: 3.6, guard: 1.2, brk: 1.4, kb: .55, cost: 5200, lvl: 13, col: 0x4ab4ff, len: 1.65, crit: .06, desc: 'The barbs hold them close, so your combos do not push them away.' },
   dawn:    { name: 'Dawnbringer', style: 'sword', dmg: 1.58, spd: 1.16, reach: 2.8, guard: 1.2, brk: 1.3, cost: 6400, lvl: 15, col: 0xffdf7a, len: 1.25, fx: 'burn', amb: 'light', leech: .08, desc: 'A blade of sunlight. Burns them and heals you.' },
-  moon:    { name: 'Blood Moon', style: 'great', dmg: 1.7, spd: 1.08, reach: 3.4, guard: 1.1, brk: 1.5, cost: 8000, lvl: 17, col: 0xff2a50, len: 1.5, fx: 'bleed', amb: 'void', leech: .14, desc: 'A scythe with two blades. They bleed, and you drink it.' },
+  moon:    { name: 'Blood Moon', style: 'great', dmg: 1.7, spd: 1.08, reach: 3.4, guard: 1.1, brk: 1.5, cost: 8000, lvl: 17, col: 0xff2a50, len: 1.5, fx: 'bleed', amb: 'void', leech: .14, desc: 'A scythe with two blades. Its wounds keep hurting, and every hit gives you some health back.' },
   slayer:  { name: 'Dragon Slayer', style: 'great', dmg: 2.15, spd: .84, reach: 3.75, guard: 1.5, brk: 3, kb: 1.2, cost: 11000, lvl: 20, col: 0xff5a1a, len: 1.95, fx: 'burn', amb: 'fire', armor: 1, quake: 1, desc: 'Too big to be called a sword. Burns, breaks guards and shakes the arena.' },
 };
 export const WLIST = Object.keys(WEAPONS);
@@ -264,7 +264,7 @@ export const UPS = {
   guard:  { name: 'Iron Guard', max: 6, cost: 80, add: '+15% guard', k: .15 },
   armor:  { name: 'Toughness', max: 8, cost: 100, add: '3% less damage taken', k: .03 },
   crit:   { name: 'Critical Eye', max: 8, cost: 110, add: '+4% critical chance', k: .04 },
-  leech:  { name: 'Bloodthirst', max: 6, cost: 150, add: 'heal 2% of damage', k: .02 },
+  leech:  { name: 'Life Steal', max: 6, cost: 150, add: 'heal 2% of damage', k: .02 },
   cool:   { name: 'Focus', max: 6, cost: 130, add: '6% shorter cooldowns', k: .06 },
   parry:  { name: 'Parry Master', max: 4, cost: 140, add: 'wider parry window', k: .03 },
   step:   { name: 'Quick Feet', max: 5, cost: 120, add: '+3% speed, faster dodges', k: .03 },

@@ -1,9 +1,10 @@
 // Computer fighters. They press the same buttons as a player, so they can do exactly what you can do.
 import { G, V, rand, pick, clamp, angDiff } from './core.js';
+import { BOT_NAMES, BOT_LINES } from './safe.js';
 import { WEAPONS, WLIST, ABILS, COLORS, LEARN, BOT, FINS, FLIST } from './data.js';
 import { randomWear } from './wardrobe.js';
 
-const NAMES = ['Brakk', 'Vexa', 'Ironjaw', 'Nyx', 'Kessel', 'Mako', 'Rook', 'Sable', 'Grit', 'Ozzo', 'Talon', 'Hexa', 'Dune', 'Crag', 'Pyra', 'Zuko', 'Bolt', 'Wren', 'Goro', 'Lynx'];
+const NAMES = BOT_NAMES;
 // combos as button lists: L H K taps, * keep the button down, m n mash, j jump, d dodge forward, > wait for the launch
 const COMBOS = [[1, 'LLLL'], [1, 'LLH'], [1, 'LLK'], [1, 'LH'], [1, 'KKK'], [1, 'LK'], [2, 'LLLmmmmmmmm'], [2, 'H*'], [2, 'LLHjLLL'], [3, 'LL*'], [3, 'KKnnnnnn'], [3, 'L*L'], [3, 'KH'], [4, 'LKH'], [4, 'LLLK'], [4, 'LLLH'], [4, 'LLLmmmmmH'], [5, 'K*'], [5, 'LLHjLLLH'], [5, 'HK'], [5, 'HLLmmmmm'],
   [2, 'HHK'], [2, 'LHH'], [2, 'LLHL'], [2, 'LLLLK'], [3, 'LKK'], [3, 'KKKK'], [3, 'LLHK'], [3, 'jKK'], [4, 'L*H'], [4, 'KHK'], [5, 'HHL'], [5, 'LLLLH'], [5, 'LL*H'], [5, 'KKKH'], [5, 'LLHjLLLL'], [6, 'KHH'], [6, 'HKL'], [6, 'L*HLLL'],
@@ -29,9 +30,9 @@ B.manage = dt => {                                          // keeps the arena f
 };
 const say = (f, list, p, wait = 900) => { if (!G.save.set.chat || Math.random() > p) return; setTimeout(() => { if (G.fighters.get(f.id) !== f) return; const t = pick(list); G.net.cast({ k: 'ch', i: f.id, t }); G.ui.heard(f, f.name, t); }, wait + rand(1200)); };
 // a word after a knockout, an answer to a hello, a wave back
-B.talk = (t, f) => { if (f?.ai) say(f, ['gg', 'Too slow', 'Next one', 'That was fun', 'Back to the wall with you', 'Nice try'], .12); else if (t.ai) say(t, ['Ouch', 'Good one', 'Rematch', 'How did you do that?', 'I was not ready', 'Well played'], f === G.me ? .2 : .06, 500); };
+B.talk = (t, f) => { if (f?.ai) say(f, BOT_LINES.win, .12); else if (t.ai) say(t, BOT_LINES.lose, f === G.me ? .2 : .06, 500); };
 const near = (p, R) => [...G.fighters.values()].filter(f => f.ai && !f.dead && f.pos.distanceTo(p.pos) < R).sort((a, b) => a.pos.distanceTo(p.pos) - b.pos.distanceTo(p.pos));
-B.hear = (p, text) => { const f = near(p, 40)[0]; if (!f) return; if (/\b(hi|hey|hello|yo|hola|hallo)\b/i.test(text)) { say(f, ['Hi', 'Hello', 'Hey there', 'Hi. Now fight'], .9, 600); } else if (/\b(gg|wp)\b/i.test(text)) say(f, ['gg', 'gg wp'], .8, 500); else if (/\?\s*$/.test(text)) say(f, ['No idea', 'Maybe', 'Win, then I will tell you'], .4, 800); };
+B.hear = (p, text) => { const f = near(p, 40)[0]; if (!f) return; if (/\b(hi|hey|hello|yo|hola|hallo)\b/i.test(text)) { say(f, BOT_LINES.hi, .9, 600); } else if (/\b(gg|wp)\b/i.test(text)) say(f, BOT_LINES.gg, .8, 500); else if (/\?\s*$/.test(text)) say(f, BOT_LINES.ask, .4, 800); };
 B.greet = (p, id) => { for (const f of near(p, 11).slice(0, 3)) if (Math.random() < .6) setTimeout(() => { if (G.fighters.get(f.id) === f && f.st === 'free' && G.time - f.lastHurt > 1.5 && G.emote(f, Math.random() < .75 ? id : 'wave')) { f.ai.calm = G.time + rand(2.5, 5); f.ai.seq = []; } }, rand(500, 1300)); };
 B.step = (f, dt) => {
   const A = f.ai, I = f.inp, t = G.time; if (f.dead) return; if (f.st === 'emo') { Object.assign(I, { x: 0, z: 0, L: false, H: false, K: false, block: false, jump: false, dodge: false, parry: false, ab: -1 }); if (t > (A.calm || 0)) f.go('free'); return; } I.dodge = false; I.jump = false; I.parry = false; I.ab = -1; if (!A.hold) { I.L = I.H = I.K = false; } else if ((A.hold -= dt) <= 0) { A.hold = 0; I.L = I.H = I.K = false; }

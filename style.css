@@ -68,3 +68,7 @@ svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke
 .touch #pad button{pointer-events:none}.touch .ab.empty{display:none}
 #viewb svg{color:var(--ink)}#viewb.act svg{color:var(--fire)}
 #dot{position:fixed;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fffc;box-shadow:0 0 3px #000b;opacity:0;pointer-events:none;transition:opacity .2s}.playing.fp #dot{opacity:.85}
+/* IU Arena build: name from word lists, online button, ready chat phrases */
+#nameb{display:block;width:100%;text-align:left;background:#141920e6;border:1px solid var(--line);padding:11px 13px;font-weight:600}#nameb::after{content:"↻";float:right;color:var(--dim)}
+#title .onl{background:#1c232ce6}.room .onl{flex:1}
+#say.quick{display:flex;flex-wrap:wrap;gap:5px;pointer-events:auto;background:#141920e6;border-radius:8px;padding:6px}#say.quick[hidden]{display:none}#say.quick button{padding:6px 9px;font-size:13px;background:var(--bg2)}#say.quick kbd{color:var(--dim);margin-right:5px;font-size:11px}.touch #say.quick kbd{display:none}

@@ -9,6 +9,18 @@ Opening `index.html` directly does not work, because browsers block modules on `
 
 To play with others, put this folder on any static host such as GitHub Pages. Everybody who opens the page lands in the same public arena (10 players each, then a new one opens). For a private fight, type a room name under Options, or add `?room=name` to the link.
 
+## IU Arena version
+
+`arena/index.html` is the same game built for IU Arena: one page, `style.css` and one `game.js` without imports. The site version above stays as it is.
+Build it with `npm run build:arena` and test it with `npm run test:arena` (needs `npm install` and, once, `npx playwright-core install chromium`).
+
+What is different there:
+- Online play goes through IU Arena rooms (up to 8 players) instead of PeerJS, and only after you pick Play online. Until somebody comes, you fight the bots.
+- Progress is saved in IU Arena under `progress.v1` instead of the browser, and it is checked (version, types, ranges) when it loads.
+- Nobody types: names come from two word lists (tap the name for another one), and chat is a set of ready phrases. Words that arrive from other players are only accepted if they are on those lists.
+- No room names or share links, no favicon, no background worker, no fullscreen request. Without pointer lock, the mouse turns the camera, and resting it at a side edge keeps turning.
+- Coins, purchases and records are kept by each player's own game. IU Arena does not check them on its server yet.
+
 ## Controls
 
 | Key | Action |
@@ -131,6 +143,8 @@ Nothing in Style makes you stronger.
 - `js/wardrobe.js`: skins, hats, pets and the rest. `js/looks.js`: draws them, with cloth and pet movement
 - `js/weapons.js`: the weapon models. `js/steel.js`: the flying swords, knives and blades of abilities and finishers. `js/emotes.js`: gestures and dances. `js/social.js`: chat, speech bubbles and the emote menu
 - `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)
-- `js/net.js`: PeerJS multiplayer. `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)
+- `js/net.js`: PeerJS multiplayer. `js/net-iu.js`: the same over IU Arena rooms. `js/net-core.js`: the messages both use. `js/save.js`: checks progress, IU Arena storage. `js/safe.js`: names and chat phrases for the Arena version `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)
 
-Progress is saved in the browser.
+- `scripts/build-arena.mjs`: builds `arena/`. `tests/arena.test.mjs`: the tests for it
+
+Progress is saved in the browser (in IU Arena, by IU Arena).

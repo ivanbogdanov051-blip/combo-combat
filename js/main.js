@@ -1,4 +1,6 @@
 import { G, $ } from './core.js';
+import { IU } from './env.js';
+import { loadArena, flush } from './save.js';
 import './render.js';
 import './arena.js';
 import './fx.js';
@@ -17,10 +19,30 @@ import './ui.js';
 import './emotes.js';
 import './social.js';
 
-if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.G = G;      // for debugging on your own computer only
+// The IU Arena build: the checks Arena runs. Each one calls the game's own functions
+if (IU) {
+  const ready = new Promise(r => { G.whenLoaded = r; });
+  globalThis.IUArenaTest = {
+    state: () => G.playing ? (G.me?.dead ? 'knocked out' : G.ui.open ? 'arena, ' + G.ui.open : 'arena') : G.wantPlay ? 'entering' : 'title',
+    save: async () => { await ready; await flush(); return true; },
+    progress: async () => { await ready; const s = G.save; return `level ${s.lvl}, xp ${s.xp}, coins ${s.coins}, knockouts ${s.kills}, weapons ${s.owned.length}`; },
+    join: async () => { await ready; const on = G.net.start(); if (!G.playing) G.game.play(); return on; },
+    send: async () => { await ready; if (!G.me) G.game.play(); return G.emote(G.me, 'wave') || G.ui.send('Hi') !== false; },
+    received: () => G.net.acts,
+  };
+}
+if (!IU && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) window.G = G;      // for debugging on your own computer only
 const say = s => { $('load').textContent = s; return new Promise(r => setTimeout(r, 20)); };
-try {
-  await say('Laying stone…'); G.render.init($('view')); await say('Lighting the braziers…'); G.focus = { x: 0, y: 0, z: 0 }; G.arena.build(); G.fx.init(); G.abInit(); G.finish.init(); await say('Sharpening blades…'); G.game.init(); G.ui.init(); G.ui.socialInit(); G.player.bind();
-  for (let i = 0; i < Math.min(6, G.save.set.bots); i++) G.bots.make();
-  G.render.r.compile(G.render.scene, G.render.camera); $('load').hidden = true; $('play').disabled = false; G.ready = true; G.game.run(); G.net.start(new URLSearchParams(location.search).get('room'));
-} catch (e) { console.error(e); $('load').textContent = `Could not start: ${e.message}. The game needs WebGL 2, so check that hardware acceleration is on.`; }
+// The start button works at once: pressed while the arena is still being built, it says so and goes in when ready
+$('play').disabled = false; $('play').onclick = () => { if (G.ready) return G.game.play(); G.wantPlay = true; $('play').textContent = 'Entering…'; G.audioStart?.(); };
+(async () => {
+  try {
+    if (IU) await loadArena(); else G.applySave(G.save);       // progress is checked before anything uses it
+    await say('Laying stone…'); G.render.init($('view')); await say('Lighting the braziers…'); G.focus = { x: 0, y: 0, z: 0 }; G.arena.build(); G.fx.init(); G.abInit(); G.finish.init(); await say('Sharpening blades…'); G.game.init(); G.ui.init(); G.ui.socialInit(); G.player.bind();
+    for (let i = 0; i < Math.min(6, G.save.set.bots); i++) G.bots.make();
+    // shaders are built a few at a time, so the page never freezes for long (see render.js)
+    await say('Warming up…'); await G.render.warm(() => new Promise(r => setTimeout(r, 0))); $('load').hidden = true; G.ready = true; G.game.run(); G.whenLoaded?.();
+    if (!IU) G.net.start(new URLSearchParams(location.search).get('room'));   // the Arena build goes online only when the player picks it
+    if (G.wantPlay) { $('play').textContent = 'Enter the arena'; G.game.play(); }
+  } catch (e) { console.error(e); $('load').textContent = `Could not start: ${e.message}. The game needs WebGL 2, so check that hardware acceleration is on.`; G.whenLoaded?.(); }
+})();

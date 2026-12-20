@@ -1,6 +1,7 @@
 // Rules around the fight: coming and going, rewards, levels, slow motion and the frame loop.
 import * as THREE from '../lib/three.js';
 import { G, V, clamp, lerp, rand, pick, xpNeed } from './core.js';
+import { IU } from './env.js';
 import { MOVES, WEAPONS, RANKS, ABILS, LEARN, POTS } from './data.js';
 import { Fighter } from './fighter.js';
 import { PER, MAXF, bodyMesh, glowPatch } from './rig.js';
@@ -17,7 +18,7 @@ g.init = () => {
 g.add = o => { const f = new Fighter({ ...o, dyaw: 0 }); f.pos.y = Math.max(f.pos.y, G.arena.floor(f.pos.x, f.pos.z)); f.netP.copy(f.pos); G.fighters.set(f.id, f); return f; };
 g.remove = f => { if (f === G.me) return; f.mid(a); if (!f.gone) G.fx.magic(a, 20, f.color, .6, 2); f.free(); G.fighters.delete(f.id); if (G.lock === f) G.lock = null; };
 g.join = () => { G.me = g.add({ id: G.net.id, owner: G.net.id, kind: 'me', sim: true, name: sv.name, color: sv.color, wear: { ...sv.wear }, lvl: sv.lvl, weapon: sv.weapon, ups: sv.ups, moves: sv.moves, equip: sv.equip, fin: sv.fin, pos: G.arena.spawn() }); G.me.yaw = Math.atan2(-G.me.pos.x, -G.me.pos.z); G.cam.yaw = G.me.yaw; G.me.inv = G.time + 2; };
-g.play = () => { if (G.playing) return; G.audioStart(); sv.name = (document.getElementById('name').value || sv.name).trim().slice(0, 16) || 'Fighter'; G.store(); G.playing = true; if (!G.me) g.join(); document.body.classList.add('playing'); G.ui.close(); G.ui.refresh(); G.player.grab(); G.sfx('cheer', null, 1); G.arena.thrill(.7); G.net.info(); if (G.mobile) { const d = document.documentElement; d.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } G.ui.tips(); };
+g.play = () => { if (G.playing) return; G.audioStart(); if (!IU) sv.name = (document.getElementById('name').value || sv.name).trim().slice(0, 16) || 'Fighter'; G.store(); G.playing = true; if (!G.me) g.join(); document.body.classList.add('playing'); G.ui.close(); G.ui.refresh(); G.player.grab(); G.sfx('cheer', null, 1); G.arena.thrill(.7); G.net.info(); if (G.mobile && !IU) { const d = document.documentElement; d.requestFullscreen?.({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape').catch(() => {})).catch(() => {}); } G.ui.tips(); };
 g.revive = (f, x, z) => { G.finish.drop(f); f.body.rag = null; f.body.blend = 0; f.body.fl.fill(0); Object.assign(f, { dead: false, gone: false, dissolve: 0, hp: f.maxHp, guard: f.maxGuard, stam: 2, jug: 0, str: '', combo: 0, dots: {}, streak: 0, inv: G.time + 1.6, netRag: false, charge: 0, hs: 0, fade: 0, key: '', parryT: -9, parryCd: 0, thrownT: 0 }); f.go('free'); f.pos.set(x, G.arena.floor(x, z), z); f.netP.copy(f.pos); f.netV.set(0, 0, 0); f.vel.set(0, 0, 0); f.yaw = f.dyaw = Math.atan2(-x, -z); if (f.ai) f.ai.seq = []; f.mid(a); G.fx.wave('beam', f.pos, 1, .6, f.color); G.fx.ring(f.pos, 3, f.color, .5); G.fx.magic(a, 26, f.color, .8, 3); G.sfx('blink', a, .4); f.drawTag(); };
 const respawn = f => { if (f.ai) G.bots.grow(f); const p = G.arena.spawn(); g.revive(f, p.x, p.z); G.net.cast({ k: 'b', i: f.id, x: p.x, z: p.z }); if (f === G.me) { G.cam.yaw = f.yaw; G.killer = null; G.ui.dead(null); } };
 
@@ -35,7 +36,7 @@ g.style = (t, c) => { g.gain(0, c); G.ui.bonus(t, Math.round(c * mult())); };
 g.hurt = () => { G.heat = Math.min(1, G.heat + .06); };
 g.onDeath = (t, f, m, lost) => {
   const how = m.how === 'WALL' ? 'the wall' : m.how in MOVES && MOVES[m.how].name || (String(m.how).startsWith('X_') ? ABILS[m.how.slice(2)]?.name : '') || ({ fire: 'Burn', bleeding: 'Bleeding', poison: 'Poison' }[m.how] || f?.W.name) || ''; G.ui.kill(f, t, how);
-  if (f === G.me && f) { sv.kills++; const s = f.streak; sv.bestStreak = Math.max(sv.bestStreak, s); const bounty = lost >= 3 ? lost * 15 : 0, c = 35 + t.lvl * 5 + Math.min(6, s - 1) * 8 + bounty, x = 50 + t.lvl * 10; G.ui.call(s > 1 ? ['', '', 'DOUBLE KILL', 'TRIPLE KILL', 'RAMPAGE', 'UNSTOPPABLE'][Math.min(5, s)] : 'KNOCKOUT', s > 2 ? 'gold' : ''); G.ui.bonus(bounty ? 'Knockout + bounty' : 'Knockout', Math.round(c * mult())); g.gain(x, c); G.slowmo(.22, .75); G.render.hit(.7); G.render.shake(.5); }
+  if (f === G.me && f) { sv.kills++; const s = f.streak; sv.bestStreak = Math.max(sv.bestStreak, s); const bounty = lost >= 3 ? lost * 15 : 0, c = 35 + t.lvl * 5 + Math.min(6, s - 1) * 8 + bounty, x = 50 + t.lvl * 10; G.ui.call(s > 1 ? ['', '', 'DOUBLE KO', 'TRIPLE KO', 'RAMPAGE', 'UNSTOPPABLE'][Math.min(5, s)] : 'KNOCKOUT', s > 2 ? 'gold' : ''); G.ui.bonus(bounty ? 'Knockout + bounty' : 'Knockout', Math.round(c * mult())); g.gain(x, c); G.slowmo(.22, .75); G.render.hit(.7); G.render.shake(.5); }
   else if (G.me && m.as?.includes(G.me.id)) { G.ui.bonus('Assist', Math.round(14 * mult())); g.gain(20 + t.lvl * 4, 14); }
   G.bots.talk(t, f);
   if (t === G.me) { sv.deaths++; G.killer = f; G.lock = null; G.ui.dead(f, how); G.ui.combo(0); G.store(); G.slowmo(.3, .6); } let best = null; for (const q of G.fighters.values()) if (q.streak >= 3 && (!best || q.streak > best.streak)) best = q; const was = G.leader; G.leader = best?.id; if (was !== G.leader) { for (const q of G.fighters.values()) q.drawTag(); if (best) G.ui.feed(`Bounty on ${best === G.me ? 'you' : best.name}: ${best.streak} in a row`, 'gold'); }
@@ -55,4 +56,6 @@ const frame = now => {
 };
 g.run = () => { last = performance.now(); requestAnimationFrame(frame);
   // a hidden tab gets no frames, but other players still need this machine
-  const w = new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))); w.onmessage = () => { if (!document.hidden) return; const n = performance.now(), dt = Math.min((n - last) / 1000, .2); last = n; if (dt > 0) simulate(dt, dt); }; };
+  // (the IU Arena build has no background workers: there a plain timer does it, slower in a hidden tab)
+  const hid = () => { if (!document.hidden) return; const n = performance.now(), dt = Math.min((n - last) / 1000, .2); last = n; if (dt > 0) simulate(dt, dt); };
+  if (IU) setInterval(hid, 50); else new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'], { type: 'text/javascript' }))).onmessage = hid; };

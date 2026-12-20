@@ -1,1 +1,15 @@
-{ "name": "combo-combat", "version": "1.0.0", "private": true, "type": "module", "scripts": { "start": "node scripts/serve.mjs" } }
+{
+  "name": "combo-combat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build:arena": "node scripts/build-arena.mjs",
+    "test:arena": "node scripts/build-arena.mjs && node tests/arena.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.66.1"
+  }
+}

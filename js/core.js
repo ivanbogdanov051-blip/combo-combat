@@ -1,5 +1,6 @@
 // Shared state and small helpers. Every module hangs its public API on G.
 import * as THREE from '../lib/three.js';
+import { IU } from './env.js';
 
 export const G = {
   mobile: matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches || /Android|iPhone|iPad/i.test(navigator.userAgent),
@@ -28,8 +29,10 @@ const DEF = {
   kills: 0, deaths: 0, bestCombo: 0, bestStreak: 0, tips2: 0,
   set: { quality: 'auto', vol: .7, music: true, sens: 1, shake: true, bots: 5, view: 'third', chat: true },
 };
-let saved = {}; try { saved = JSON.parse(localStorage.getItem('combo-combat') || '{}'); } catch { /* broken or blocked storage: start fresh */ }
+// On the normal site progress lives in localStorage. The Arena build never touches browser storage: js/save.js loads it from IUArena.storage
+let saved = {}; if (!IU) try { saved = JSON.parse(localStorage.getItem('combo-combat') || '{}'); } catch { /* broken or blocked storage: start fresh */ }
+export { DEF };
 G.save = { ...DEF, ...saved, set: { ...DEF.set, ...saved.set } };
 G.save.equip = Array.from({ length: SLOTS }, (_, i) => G.save.equip[i] || null);
-G.store = () => { try { localStorage.setItem('combo-combat', JSON.stringify(G.save)); } catch { /* private mode */ } };
+G.store = () => { if (IU) { G.arenaStore?.(); return; } try { localStorage.setItem('combo-combat', JSON.stringify(G.save)); } catch { /* private mode */ } };
 export const xpNeed = l => 90 + (l - 1) * 55;

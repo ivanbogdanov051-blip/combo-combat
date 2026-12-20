@@ -1,6 +1,8 @@
 // Chat, speech bubbles over the heads, and the emote menu.
 import { G, $, V, clamp } from './core.js';
 import { EMO, ELIST } from './emotes.js';
+import { IU } from './env.js';
+import { PHRASES, safeLine } from './safe.js';
 
 const U = G.ui, sv = G.save, tmp = V(), bubbles = new Map(), KEYS = [...'1234567890QWERYUIOP'].concat('A'); let lastSent = 0, shut = 0;
 const clean = s => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim().slice(0, 120);
@@ -11,9 +13,9 @@ U.heard = (f, name, text) => {
   text = clean(text); if (!text || !sv.set.chat) return; const L = $('log'), e = document.createElement('div'), b = document.createElement('b'); b.textContent = name; b.style.setProperty('--c', f?.color || '#a3adba'); e.append(b, ' ' + text); L.append(e); setTimeout(() => e.classList.add('old'), 11000); while (L.children.length > 30) L.firstChild.remove(); L.scrollTop = 1e6;
   if (f !== G.me) G.sfx('msg', null, .6); if (!f) return; bubbles.get(f)?.e.remove(); const q = document.createElement('div'); q.className = 'bub'; q.textContent = text; $('nums').append(q); bubbles.set(f, { e: q, end: performance.now() + 3200 + text.length * 55 });
 };
-U.send = text => { text = clean(text); if (!text || !G.me) return; const n = performance.now(); if (n - lastSent < 700) { U.toast('Not so fast'); return false; } lastSent = n; G.net.cast({ k: 'ch', i: G.me.id, t: text }); U.heard(G.me, G.me.name, text); G.bots.hear?.(G.me, text); };
+U.send = text => { text = clean(text); if (!text || !G.me || IU && !safeLine(text)) return false; const n = performance.now(); if (n - lastSent < 700) { U.toast('Not so fast'); return false; } lastSent = n; G.net.cast({ k: 'ch', i: G.me.id, t: text }); U.heard(G.me, G.me.name, text); G.bots.hear?.(G.me, text); };
 U.say = on => {
-  if (on === U.saying || on && (!G.playing || !sv.set.chat)) return; if (on && U.open) U.close(); U.saying = on; $('say').hidden = !on; document.body.classList.toggle('saying', on); $('log').scrollTop = 1e6; G.player.reset(); const m = $('msg'); if (on) { m.value = ''; m.focus(); } else { shut = performance.now(); m.blur(); }
+  if (on === U.saying || on && (!G.playing || !sv.set.chat)) return; if (on && U.open) U.close(); U.saying = on; $('say').hidden = !on; document.body.classList.toggle('saying', on); $('log').scrollTop = 1e6; G.player.reset(); if (!on) shut = performance.now(); if (IU) { if (on && document.pointerLockElement) document.exitPointerLock(); return; } const m = $('msg'); if (on) { m.value = ''; m.focus(); } else m.blur();
 };
 U.justSaid = () => U.saying || performance.now() - shut < 250;
 U.chatOn = () => { document.body.classList.toggle('nochat', !sv.set.chat); if (!sv.set.chat) { U.say(false); for (const b of bubbles.values()) b.e.remove(); bubbles.clear(); } };
@@ -35,7 +37,15 @@ U.social = () => {
   }
 };
 U.socialInit = () => {
-  $('say').onsubmit = e => { e.preventDefault(); if (U.send($('msg').value) !== false) U.say(false); }; $('msg').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); U.say(false); } e.stopPropagation(); };
+  if (IU) quickInit(); else $('say').onsubmit = e => { e.preventDefault(); if (U.send($('msg').value) !== false) U.say(false); }; if (!IU) $('msg').onkeydown = e => { if (e.key === 'Escape') { e.preventDefault(); U.say(false); } e.stopPropagation(); };
   $('chatb').onclick = () => { $('chatb').blur(); U.say(!U.saying); }; $('emob').onclick = () => { $('emob').blur(); U.emotes(U.open !== 'emotes'); };
   $('emo').innerHTML = '<div>' + ELIST.map((k, i) => `<button data-e="${k}" class="${EMO[k].dance ? 'dan' : ''}"><kbd>${KEYS[i]}</kbd>${EMO[k].name}</button>`).join('') + '</div>'; $('emo').onclick = e => { const b = e.target.closest('[data-e]'); if (b) play(b.dataset.e); else U.emotes(false); }; U.chatOn();
 };
+
+// the IU Arena build: ready phrases instead of typing. Enter opens them, 1 to 0 or a click says one, Escape closes
+function quickInit() {
+  const q = $('say'); q.innerHTML = PHRASES.map((p, i) => `<button data-p="${i}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${p}</button>`).join('');
+  const say = i => { if (PHRASES[i] && U.send(PHRASES[i]) !== false) U.say(false); };
+  q.onclick = e => { const b = e.target.closest('[data-p]'); if (b) { e.stopPropagation(); say(+b.dataset.p); } };
+  addEventListener('keydown', e => { if (!U.saying) return; const d = /^Digit(\d)$/.exec(e.code); if (d) say((+d[1] + 9) % 10); else if (e.code === 'Escape' || e.code === 'Enter') U.say(false); else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
+}

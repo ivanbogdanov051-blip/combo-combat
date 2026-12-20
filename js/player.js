@@ -1,6 +1,7 @@
 // Keyboard, mouse and touch, and the camera that follows you.
 import * as THREE from '../lib/three.js';
 import { G, V, clamp, lerp, angDiff, $, rand } from './core.js';
+import { IU } from './env.js';
 
 const P = G.player = { joy: null }, held = {}, latch = {}, a = V(), look = V(0, 2, 0), cam = G.cam = { yaw: 0, pitch: .16, dist: 3.5, d: 3.5, fp: 0, y: 0, side: 0 };
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'jump', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyJ: 'L', KeyK: 'H', KeyL: 'K', KeyE: 'K', KeyF: 'block', KeyQ: 'parry', KeyR: 'od', KeyI: 'block', KeyU: 'parry' };
@@ -14,8 +15,10 @@ P.view = v => { const s = G.save.set; s.view = v || (s.view === 'first' ? 'third
 const lim = p => G.save.set.view === 'first' ? clamp(p, -1.15, 1.2) : clamp(p, -.35, 1.1);
 // where the body should look while it is free to move: along the camera in a fight, otherwise where it runs to
 P.facing = f => { if (f !== G.me || !G.playing) return null; if (mir > 0 && G.ui.fitting()) return P.turned(); if (G.save.set.view === 'first') return cam.yaw; if (G.lock) return Math.atan2(G.lock.pos.x - f.pos.x, G.lock.pos.z - f.pos.z); let d = 1e9; for (const q of G.fighters.values()) if (q !== f && !q.dead) d = Math.min(d, q.pos.distanceTo(f.pos)); P.near = d < (P.near ? 12 : 9); return P.near ? cam.yaw : null; };
-const locked = () => document.pointerLockElement === $('view'), typing = () => /INPUT|SELECT/.test(document.activeElement?.tagName);
-P.grab = () => { if (!G.mobile && G.playing && !G.ui.open) { try { $('view').requestPointerLock()?.catch?.(() => {}); } catch { /* needs a click */ } } };
+const locked = () => document.pointerLockElement === $('view'), free = () => P.noLock && G.playing && !G.ui.open && !G.ui.saying && !G.mobile, typing = () => /INPUT|SELECT/.test(document.activeElement?.tagName);
+// A sandboxed frame (the IU Arena page) may not lock the pointer, and asking anyway logs an error: there the mouse turns the camera without it
+if (IU && self.origin === 'null') P.noLock = true;
+P.grab = () => { if (!G.mobile && G.playing && !G.ui.open && !P.noLock) { try { $('view').requestPointerLock()?.catch?.(() => {}); } catch { /* needs a click */ } } };
 
 P.bind = () => {
   const c = $('view');
@@ -28,8 +31,8 @@ P.bind = () => {
   addEventListener('blur', P.reset); c.addEventListener('contextmenu', e => e.preventDefault());
   c.addEventListener('mousedown', e => { if (G.mobile || !G.playing) return; if (G.ui.saying) G.ui.say(false); if (G.ui.open) { G.ui.close(); P.grab(); return; } if (!locked()) { P.grab(); if (document.pointerLockElement !== undefined && !P.noLock) return; } e.preventDefault(); const k = MOUSE[e.button]; k === 'lock' ? P.lock() : k && press(k, true); });
   addEventListener('mouseup', e => { const k = MOUSE[e.button]; if (k && k !== 'lock') press(k, false); });
-  addEventListener('mousemove', e => { if (!locked()) return; const s = .0023 * G.save.set.sens; cam.yaw -= clamp(e.movementX, -250, 250) * s; cam.pitch = lim(cam.pitch + clamp(e.movementY, -250, 250) * s); P.lookT = G.time; });
-  document.addEventListener('pointerlockchange', () => { if (!locked()) { P.reset(); if (G.ui.justSaid()) G.ui.say(false); else if (G.playing && !G.ui.open && !G.mobile && document.hasFocus()) G.ui.toggle('menu'); } }); document.addEventListener('pointerlockerror', () => { P.noLock = true; });
+  addEventListener('mousemove', e => { P.mx = e.clientX; if (!locked() && !free()) return; const s = .0023 * G.save.set.sens; cam.yaw -= clamp(e.movementX, -250, 250) * s; cam.pitch = lim(cam.pitch + clamp(e.movementY, -250, 250) * s); P.lookT = G.time; });
+  document.addEventListener('pointerlockchange', () => { if (!locked()) { P.reset(); if (G.ui.justSaid()) { if (!IU) G.ui.say(false); } else if (G.playing && !G.ui.open && !G.mobile && document.hasFocus()) G.ui.toggle('menu'); } }); document.addEventListener('pointerlockerror', () => { P.noLock = true; });
   addEventListener('wheel', e => { if (e.ctrlKey) { e.preventDefault(); return; } if (G.playing && !G.ui.open) cam.dist = clamp(cam.dist + Math.sign(e.deltaY) * .4, 2.4, 7); }, { passive: false });
   touch(c);
 };
@@ -88,6 +91,8 @@ const mid2 = V(), eye = V(), third = V(), q1 = new THREE.Quaternion(), ez = new 
 P.camera = dt => {
   const c = G.render.camera, f = G.me; if (!G.playing || !f) { const t = G.time * .07; look.lerp(a.set(0, 1.6, 0), 1 - Math.exp(-dt * 2)); c.position.set(Math.sin(t) * 14.5, 4.2 + Math.sin(t * 1.7) * 1.2, Math.cos(t) * 14.5); c.lookAt(look); G.focus = look; return; }
   if (G.lock && (G.lock.dead || G.lock.gone || G.lock.hid || !G.fighters.has(G.lock.id) || G.lock.pos.distanceTo(f.pos) > 26)) { G.lock = null; G.ui.lockBtn?.(); } const t = G.lock, calm = G.time - (P.lookT || 0), first = G.save.set.view === 'first', foe = f.st === 'atk' && f.tgt && !f.tgt.dead ? f.tgt : null;
+  // without pointer lock (some embedded pages forbid it) the mouse turns the camera, and resting it at a side edge keeps turning
+  if (free() && P.mx !== undefined) { const e = P.mx / innerWidth, k = e < .04 ? 1 : e > .96 ? -1 : 0; if (k) { cam.yaw += k * dt * 2.2 * G.save.set.sens; P.lookT = G.time; } }
   if (f.dead && G.killer && !G.killer.dead && G.time - f.deadT > 1.2) { G.killer.mid(a); const y = Math.atan2(a.x - f.pos.x, a.z - f.pos.z); cam.yaw += angDiff(cam.yaw, y) * Math.min(1, dt * 1.5); }
   else if (t) { const y = Math.atan2(t.pos.x - f.pos.x, t.pos.z - f.pos.z); if (t.pos.distanceTo(f.pos) > 1) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * 7)); cam.pitch = lerp(cam.pitch, first ? .12 : .2, 1 - Math.exp(-dt * 2)); }
   else if (foe && (first || calm > .25)) { foe.mid(a); const y = Math.atan2(a.x - f.pos.x, a.z - f.pos.z), d = Math.hypot(a.x - f.pos.x, a.z - f.pos.z), k = first ? calm > .15 ? 9 : 3.5 : G.mobile ? 4 : 2.2; if (d > .6) cam.yaw += angDiff(cam.yaw, y) * (1 - Math.exp(-dt * k)); if (first) cam.pitch = lerp(cam.pitch, clamp(Math.atan2(f.pos.y + 2.05 - a.y - .35, Math.max(1.1, d)), -.75, .7), 1 - Math.exp(-dt * 5)); }

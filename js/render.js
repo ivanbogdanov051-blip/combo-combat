@@ -7,11 +7,14 @@ export const LEVELS = {
   low: { out: 1, s: .74, shadow: 1024, ao: 0, bloom: 4, dof: 0, parts: .45, crowd: 260 },
   medium: { out: 1, s: .83, shadow: 1536, ao: 6, bloom: 5, dof: 1, parts: .75, crowd: 520 },
   high: { out: 2, s: .9, shadow: 2048, ao: 10, bloom: 5, dof: 1, parts: 1, crowd: 900 },
+  // no graphics card, the browser draws on the processor (SwiftShader, llvmpipe): as light as it gets
+  soft: { out: 1, s: .5, shadow: 512, ao: 0, bloom: 3, dof: 0, parts: .3, crowd: 100 },
 };
 const PHONE = {
   low: { out: 1.2, s: .7, shadow: 1024, ao: 0, bloom: 4, dof: 0, parts: .35, crowd: 160 },
   medium: { out: 1.6, s: .74, shadow: 1024, ao: 0, bloom: 4, dof: 1, parts: .55, crowd: 260 },
   high: { out: 2, s: .85, shadow: 2048, ao: 6, bloom: 5, dof: 1, parts: .8, crowd: 420 },
+  soft: { out: 1, s: .5, shadow: 512, ao: 0, bloom: 3, dof: 0, parts: .25, crowd: 80 },
 };
 
 // ---------- full screen passes ----------
@@ -79,7 +82,7 @@ R.init = canvas => {
   const q = G.save.set.quality; R.pickLevel(q === 'auto' ? R.guess() : q); addEventListener('resize', R.resize); addEventListener('orientationchange', () => setTimeout(R.resize, 250));
 };
 // A first guess from the name of the graphics chip. What the last visit found out counts more.
-R.guess = () => { if (LEVELS[G.save.autoQ]) return G.save.autoQ; if (G.mobile) return 'medium'; let s = ''; try { const c = R.r.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); s = e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { /* hidden by the browser */ } return /Intel|Radeon\S* (\d{3}M|Graphics|Vega)|SwiftShader|llvmpipe/i.test(s) ? 'medium' : 'high'; };
+R.guess = () => { if (LEVELS[G.save.autoQ]) return G.save.autoQ; let s = ''; try { const c = R.r.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); s = e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { /* hidden by the browser */ } if (/SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(s)) return 'soft'; if (G.mobile) return 'medium'; return /Intel|Radeon\S* (\d{3}M|Graphics|Vega)/i.test(s) ? 'medium' : 'high'; };
 R.pickLevel = n => { R.level = n; R.L = (G.mobile ? PHONE : LEVELS)[n]; R.scale = 1; R.build(); G.arena?.applyLevel?.(); };
 const target = (depth, type = THREE.HalfFloatType) => { const t = new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: !!depth, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); if (depth) t.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); return t; };
 R.build = () => {
@@ -105,6 +108,23 @@ R.paint = () => {
   const d = DOWN.uniforms, u = UP.uniforms; let from = cur; for (const [i, t] of [T.soft, ...T.down].entries()) { d.t.value = from.texture; px(d.uPx.value, from); d.uCutoff.value = i === 1 ? .95 : 0; draw(DOWN, t); from = t; }
   for (let i = T.up.length - 1; i >= 0; i--) { u.t.value = from.texture; u.t2.value = T.down[i].texture; px(u.uPx.value, from); u.uPx.value.multiplyScalar(.5); draw(UP, T.up[i]); from = T.up[i]; }
   const f = R.final.uniforms; nf(f); f.tDiffuse.value = cur.texture; f.tBloom.value = from.texture; f.tSoft.value = T.soft.texture; px(f.uSPx.value, T.soft); f.uGlow.value = 1 / T.down.length * .62; draw(R.final, null);
+};
+
+// Without a graphics card (SwiftShader) the browser builds every shader the first time it draws, and the first frame
+// can freeze the page for many seconds. So before the game starts, draw each new material on its own and give the page
+// a breath whenever a step took long. With a graphics card this is quick.
+R.warm = async pause => {
+  const r = R.r, gl = r.getContext(), list = [], seen = new Set(); R.scene.traverseVisible(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) list.push(o); }); for (const o of list) o.visible = false;
+  // drawing only queues the work: wait until the graphics side has done it, without holding the page
+  const settle = async () => { const f = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!f) return pause(); const end = performance.now() + 8000; do await pause(); while (gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < end); gl.deleteSync(f); };
+  r.setRenderTarget(R.t.scene); R.camera.updateMatrixWorld(); let t = performance.now();
+  try {
+    for (const o of list) {
+      const key = [].concat(o.material).map(m => m?.uuid).join(); if (seen.has(key)) continue; seen.add(key);
+      o.visible = true; r.render(R.scene, R.camera); o.visible = false; await settle();
+    }
+  } finally { for (const o of list) o.visible = true; r.setRenderTarget(null); }
+  R.paint(); await settle();                                  // and the passes that make the final picture
 };
 
 // ---------- camera shake and impact feel ----------
@@ -137,7 +157,7 @@ const bend = (c, out) => {
 // Keeps the game smooth: lowers the resolution first, then the level.
 R.govern = dt => {
   if (document.hidden || dt > .2) return; sum += dt; if (++n < 60) return; const fps = n / sum; n = sum = 0; if (G.save.set.quality !== 'auto') return;
-  if (fps < 46) { good = 0; if (++slow > 1) { slow = 0; if (R.scale > .8) { R.scale -= .12; R.resize(); } else if (R.level !== 'low') { R.pickLevel(R.level === 'high' ? 'medium' : 'low'); G.save.autoQ = R.level; G.store(); } } } else { slow = 0; if (fps > 57 && R.scale < 1 && ++good > 12) { good = 0; R.scale = Math.min(1, R.scale + .12); R.resize(); } }
+  if (fps < 46) { good = 0; if (++slow > 1) { slow = 0; if (R.scale > .8) { R.scale -= .12; R.resize(); } else if (R.level !== 'low' && R.level !== 'soft') { R.pickLevel(R.level === 'high' ? 'medium' : 'low'); G.save.autoQ = R.level; G.store(); } } } else { slow = 0; if (fps > 57 && R.scale < 1 && ++good > 12) { good = 0; R.scale = Math.min(1, R.scale + .12); R.resize(); } }
 };
 
 // Small pictures of real 3D objects for the shop.
