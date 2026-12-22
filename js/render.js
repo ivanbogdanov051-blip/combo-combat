@@ -7,14 +7,11 @@ export const LEVELS = {
   low: { out: 1, s: .74, shadow: 1024, ao: 0, bloom: 4, dof: 0, parts: .45, crowd: 260 },
   medium: { out: 1, s: .83, shadow: 1536, ao: 6, bloom: 5, dof: 1, parts: .75, crowd: 520 },
   high: { out: 2, s: .9, shadow: 2048, ao: 10, bloom: 5, dof: 1, parts: 1, crowd: 900 },
-  // no graphics card, the browser draws on the processor (SwiftShader, llvmpipe): as light as it gets
-  soft: { out: 1, s: .5, shadow: 512, ao: 0, bloom: 3, dof: 0, parts: .3, crowd: 100 },
 };
 const PHONE = {
   low: { out: 1.2, s: .7, shadow: 1024, ao: 0, bloom: 4, dof: 0, parts: .35, crowd: 160 },
   medium: { out: 1.6, s: .74, shadow: 1024, ao: 0, bloom: 4, dof: 1, parts: .55, crowd: 260 },
   high: { out: 2, s: .85, shadow: 2048, ao: 6, bloom: 5, dof: 1, parts: .8, crowd: 420 },
-  soft: { out: 1, s: .5, shadow: 512, ao: 0, bloom: 3, dof: 0, parts: .25, crowd: 80 },
 };
 
 // ---------- full screen passes ----------
@@ -73,7 +70,9 @@ const FINAL = dof => pass(`uniform sampler2D tDiffuse,tBloom,tSoft; uniform floa
     c=pow(c,vec3(1./2.2)); c+=(fract(sin(dot(vUv*vec2(912.1,731.7)+fract(uTime),vec2(12.9898,78.233)))*43758.5453)-.5)*.011;
     gl_FragColor=vec4(c,1.); }`, { tDiffuse: null, tBloom: null, tSoft: null, tDepth: null, uNF: V2(), uBlur: 0, uCA: 0, uHurt: 0, uTime: 0, uGray: 0, uGlow: .3, uAsp: 1, uVig: .5, uWv: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()], uCenter: V2(.5, .5), uSPx: V2() }, dof ? { USE_DOF: '' } : {});
 
-const R = G.render = { punch: 0, ca: 0, hurt: 0, trauma: 0, gray: 0, cine: 0, mono: 0, fov: 62, level: 'high', L: LEVELS.high, cut: true, n: 0 };
+const R = G.render = { punch: 0, ca: 0, hurt: 0, trauma: 0, gray: 0, cine: 0, mono: 0, fov: 62, level: 'high', L: LEVELS.high, cut: true, n: 0, now: 0, fixed: null };
+// the shape of the picture: the window, or a fixed size for the demo video (demo.js)
+R.aspect = () => R.fixed ? R.fixed.w / R.fixed.h : innerWidth / innerHeight;
 R.init = canvas => {
   const r = R.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
@@ -82,7 +81,7 @@ R.init = canvas => {
   const q = G.save.set.quality; R.pickLevel(q === 'auto' ? R.guess() : q); addEventListener('resize', R.resize); addEventListener('orientationchange', () => setTimeout(R.resize, 250));
 };
 // A first guess from the name of the graphics chip. What the last visit found out counts more.
-R.guess = () => { if (LEVELS[G.save.autoQ]) return G.save.autoQ; let s = ''; try { const c = R.r.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); s = e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { /* hidden by the browser */ } if (/SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(s)) return 'soft'; if (G.mobile) return 'medium'; return /Intel|Radeon\S* (\d{3}M|Graphics|Vega)/i.test(s) ? 'medium' : 'high'; };
+R.guess = () => { if (LEVELS[G.save.autoQ]) return G.save.autoQ; if (G.mobile) return 'medium'; let s = ''; try { const c = R.r.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); s = e ? c.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; } catch { /* hidden by the browser */ } return /Intel|Radeon\S* (\d{3}M|Graphics|Vega)|SwiftShader|llvmpipe/i.test(s) ? 'medium' : 'high'; };
 R.pickLevel = n => { R.level = n; R.L = (G.mobile ? PHONE : LEVELS)[n]; R.scale = 1; R.build(); G.arena?.applyLevel?.(); };
 const target = (depth, type = THREE.HalfFloatType) => { const t = new THREE.WebGLRenderTarget(4, 4, { type, depthBuffer: !!depth, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); if (depth) t.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); return t; };
 R.build = () => {
@@ -91,7 +90,7 @@ R.build = () => {
   R.ao = L.ao ? AO(L.ao) : null; R.blend = BLEND(L.ao); R.final = FINAL(L.dof); R.resize();
 };
 R.resize = () => {
-  const w = innerWidth, h = innerHeight, L = R.L, pr = Math.min(devicePixelRatio || 1, L.out), W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)), k = L.s * R.scale, sz = (t, q) => t.setSize(Math.max(2, Math.round(W * q)), Math.max(2, Math.round(H * q)));
+  const w = R.fixed?.w ?? innerWidth, h = R.fixed?.h ?? innerHeight, L = R.L, pr = R.fixed ? 1 : Math.min(devicePixelRatio || 1, L.out), W = Math.max(2, Math.round(w * pr)), H = Math.max(2, Math.round(h * pr)), k = L.s * R.scale, sz = (t, q) => t.setSize(Math.max(2, Math.round(W * q)), Math.max(2, Math.round(H * q)));
   R.r.setPixelRatio(pr); R.r.setSize(w, h, false); R.camera.aspect = w / h; R.camera.updateProjectionMatrix(); if (!R.t) return;
   sz(R.t.scene, k); if (R.t.ao) { sz(R.t.ao, k / 2); sz(R.t.ao2, k / 2); } R.t.hist.forEach(t => sz(t, 1)); sz(R.t.soft, .5); R.t.down.forEach((t, i) => sz(t, .25 / 2 ** i)); R.t.up.forEach((t, i) => sz(t, .25 / 2 ** i)); R.cut = true;
 };
@@ -116,7 +115,10 @@ R.paint = () => {
 R.warm = async pause => {
   const r = R.r, gl = r.getContext(), list = [], seen = new Set(); R.scene.traverseVisible(o => { if (o.isMesh || o.isPoints || o.isLine || o.isSprite) list.push(o); }); for (const o of list) o.visible = false;
   // drawing only queues the work: wait until the graphics side has done it, without holding the page
-  const settle = async () => { const f = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!f) return pause(); const end = performance.now() + 8000; do await pause(); while (gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() < end); gl.deleteSync(f); };
+  // when the browser shares the graphics card with other busy pages, a fence may never report back: after the first one that
+  // stays silent for 3 s, just give the page a breath after each step
+  let trust = true;
+  const settle = async () => { const f = trust && gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); if (!f) return pause(); const end = performance.now() + 3000; do await pause(); while (gl.getSyncParameter(f, gl.SYNC_STATUS) !== gl.SIGNALED && (trust = performance.now() < end)); gl.deleteSync(f); };
   r.setRenderTarget(R.t.scene); R.camera.updateMatrixWorld(); let t = performance.now();
   try {
     for (const o of list) {
@@ -134,16 +136,18 @@ R.hit = (n, p) => { if (p && G.focus) n *= clamp(1.25 - p.distanceTo(G.focus) / 
 const up = V(), right = V();
 let slow = 0, good = 0, n = 0, sum = 0;
 R.frame = dt => {
-  R.dtw = dt;
+  R.dtw = dt; R.now += dt;
   const c = R.camera; R.trauma = Math.max(0, R.trauma - dt * 1.7); R.punch *= Math.exp(-dt * 9); R.ca *= Math.exp(-dt * 6); R.hurt *= Math.exp(-dt * 2.2); R.gray = lerp(R.gray, R.cine > .3 ? R.mono : G.me?.dead ? .75 : 0, 1 - Math.exp(-dt * (R.cine > .3 ? 7 : 3)));
   if (G.save.set.shake && R.trauma > .01) {
-    const t = performance.now() / 1000, s = R.trauma * R.trauma; right.set(1, 0, 0).applyQuaternion(c.quaternion); up.set(0, 1, 0).applyQuaternion(c.quaternion);
+    const t = R.now, s = R.trauma * R.trauma; right.set(1, 0, 0).applyQuaternion(c.quaternion); up.set(0, 1, 0).applyQuaternion(c.quaternion);
     c.position.addScaledVector(right, Math.sin(t * 61) * s * .28).addScaledVector(up, Math.sin(t * 53 + 2) * s * .28); c.rotateZ(Math.sin(t * 47 + 1) * s * .045);
   }
   const f = R.fov - R.punch * 7; if (Math.abs(c.fov - f) > .02) { c.fov = f; c.updateProjectionMatrix(); }
   const u = R.final.uniforms, low = G.me && !G.me.dead && G.playing ? clamp(1 - G.me.hp / (G.me.maxHp * .3)) * (.45 + Math.sin(G.time * 5) * .12) : 0;
   u.uBlur.value = R.punch; u.uCA.value = R.ca + R.hurt * .5; u.uHurt.value = Math.max(R.hurt * .8, low); u.uTime.value = G.time; u.uGray.value = R.gray; u.uAsp.value = c.aspect; u.uVig.value = .5 + R.cine * .55; bend(c, u.uWv.value); R.paint();
 };
+// a new shot of the demo starts clean: no shake, flashes, bent air or blend with the frame before
+R.calm = () => { R.trauma = R.punch = R.ca = R.hurt = R.gray = R.cine = R.mono = 0; R.n = 0; R.now = 0; R.cut = true; waves.length = 0; };
 // ---------- bent air ----------
 // a ring that runs outwards from p (size: radius in metres), or with lens: something heavy that pulls the picture towards itself
 const waves = [], wq = V(), wr = V();
@@ -157,13 +161,13 @@ const bend = (c, out) => {
 // Keeps the game smooth: lowers the resolution first, then the level.
 R.govern = dt => {
   if (document.hidden || dt > .2) return; sum += dt; if (++n < 60) return; const fps = n / sum; n = sum = 0; if (G.save.set.quality !== 'auto') return;
-  if (fps < 46) { good = 0; if (++slow > 1) { slow = 0; if (R.scale > .8) { R.scale -= .12; R.resize(); } else if (R.level !== 'low' && R.level !== 'soft') { R.pickLevel(R.level === 'high' ? 'medium' : 'low'); G.save.autoQ = R.level; G.store(); } } } else { slow = 0; if (fps > 57 && R.scale < 1 && ++good > 12) { good = 0; R.scale = Math.min(1, R.scale + .12); R.resize(); } }
+  if (fps < 46) { good = 0; if (++slow > 1) { slow = 0; if (R.scale > .8) { R.scale -= .12; R.resize(); } else if (R.level !== 'low') { R.pickLevel(R.level === 'high' ? 'medium' : 'low'); G.save.autoQ = R.level; G.store(); } } } else { slow = 0; if (fps > 57 && R.scale < 1 && ++good > 12) { good = 0; R.scale = Math.min(1, R.scale + .12); R.resize(); } }
 };
 
-// Small pictures of real 3D objects for the shop.
+// Small pictures of real 3D objects for the shop: a canvas with a copy of one frame, no image files or addresses.
 R.snap = (obj, w = 220, h = 110, light = 1) => {
   const sc = new THREE.Scene(), box = new THREE.Box3().setFromObject(obj), c = box.getCenter(V()), s = box.getSize(V()), cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 50);
   const k = Math.max(s.x / w, s.y / h) * .56; cam.left = -w * k; cam.right = w * k; cam.top = h * k; cam.bottom = -h * k; cam.position.set(c.x, c.y, c.z + 10); cam.updateProjectionMatrix();
   sc.environment = R.scene.environment; const a = new THREE.DirectionalLight(0xffffff, 4 * light), b = new THREE.DirectionalLight(0xff9a50, 3 * light * light); a.position.set(-2, 4, 5); b.position.set(4, -2, 2); sc.add(obj, a, b, new THREE.AmbientLight(0x8fa5c8, 1.6 * light));
-  const pr = R.r.getPixelRatio(); R.r.setPixelRatio(1); R.r.setSize(w, h, false); R.r.setRenderTarget(null); R.r.setClearColor(0, 0); R.r.clear(); R.r.render(sc, cam); const url = R.r.domElement.toDataURL(); R.r.setPixelRatio(pr); R.resize(); return url;
+  const pr = R.r.getPixelRatio(); R.r.setPixelRatio(1); R.r.setSize(w, h, false); R.r.setRenderTarget(null); R.r.setClearColor(0, 0); R.r.clear(); R.r.render(sc, cam); const pic = document.createElement('canvas'); pic.width = w; pic.height = h; pic.getContext('2d').drawImage(R.r.domElement, 0, 0); R.r.setPixelRatio(pr); R.resize(); return pic;
 };

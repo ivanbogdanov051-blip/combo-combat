@@ -8,6 +8,7 @@ import { PER, MAXF, bodyMesh, glowPatch } from './rig.js';
 
 const g = G.game = { feedN: 0 }, sv = G.save, a = V();
 let slowT = 0, slowTo = 1, scale = 1;
+g.calm = () => { slowT = 0; scale = slowTo = 1; };
 G.slowmo = (to, dur) => { if (G.net.links.size) dur *= .5; slowTo = to; slowT = dur; };
 
 g.init = () => {
@@ -24,7 +25,7 @@ const respawn = f => { if (f.ai) G.bots.grow(f); const p = G.arena.spawn(); g.re
 
 // ---------- rewards ----------
 const mult = () => (1 + G.me.up('greed')) * (G.me.has('luck') ? 2 : 1);
-g.gain = (xp, coins) => { if (!G.me) return; if (coins) sv.coins += Math.round(coins * mult()); if (xp) { sv.xp += Math.round(xp * (G.me.has('luck') ? 2 : 1)); while (sv.xp >= xpNeed(sv.lvl)) { sv.xp -= xpNeed(sv.lvl); sv.lvl++; levelUp(); } } G.store(); G.ui.refresh(); };
+g.gain = (xp, coins) => { if (!G.me || G.demo) return; if (coins) sv.coins += Math.round(coins * mult()); if (xp) { sv.xp += Math.round(xp * (G.me.has('luck') ? 2 : 1)); while (sv.xp >= xpNeed(sv.lvl)) { sv.xp -= xpNeed(sv.lvl); sv.lvl++; levelUp(); } } G.store(); G.ui.refresh(); };
 function levelUp() {
   const f = G.me, c = 60 + sv.lvl * 20; sv.coins += c; f.lvl = sv.lvl; f.refit(); if (!f.dead) f.hp = f.maxHp; f.drawTag(); f.mid(a); G.fx.wave('beam', f.pos, 1.6, .9, 0xffd060); G.fx.ring(f.pos, 6, 0xffd060, .7); G.fx.magic(a, 50, 0xffd060, 1, 3.5); G.sfx('level'); G.ui.call('LEVEL ' + sv.lvl, 'gold'); G.ui.toast(`Level ${sv.lvl}: +${c} coins, +3 health`, 'good'); if (sv.lvl >= 5 && !sv.owned.includes('fists')) { sv.owned.push('fists'); G.ui.toast('You can now fight with your bare hands. Equip them in the shop', 'good', 6); }
   const news = [...Object.values(WEAPONS), ...Object.values(ABILS), ...Object.values(LEARN)].filter(x => x.lvl === sv.lvl && x.cost).map(x => x.name); if (news.length) G.ui.toast('New in the shop: ' + news.slice(0, 4).join(', ') + (news.length > 4 ? ` and ${news.length - 4} more` : ''), '', 5); G.net.info();
@@ -47,13 +48,15 @@ g.drink = k => { G.me.pots[k] = Math.max(G.time, G.me.pots[k] || 0) + POTS[k].la
 let last = 0, snap = 0;
 const simulate = (dt, real) => {
   if (slowT > 0) { slowT -= real; scale = slowTo; } else scale = Math.min(1, scale + real * 4); dt *= scale; const n = Math.max(1, Math.ceil(dt / .02)), h = dt / n; if (G.me) G.player.input();
-  for (let i = 0; i < n; i++) { G.time += h; G.runTasks(); for (const f of [...G.fighters.values()]) { if (f.ai && f.sim) G.bots.step(f, h); f.step(h); if (f.dead && !f.sc) { const t = G.time - f.deadT; if (t > 2.3 && !f.gone) { if (!f.dissolve) { f.mid(a); G.fx.magic(a, 40, f.color, .7, 3); } f.dissolve = clamp((t - 2.3) / .5); if (f.dissolve >= 1) f.gone = true; } if (f.sim && t > 3.4 && !(f === G.me && (!G.playing || G.ui.open === 'shop'))) respawn(f); } } } G.player.after(); G.bots.manage(real); G.net.tick(real); return dt;
+  for (let i = 0; i < n; i++) { G.time += h; G.runTasks(); for (const f of [...G.fighters.values()]) { if (f.ai && f.sim) G.bots.step(f, h); f.step(h); if (f.dead && !f.sc) { const t = G.time - f.deadT; if (t > 2.3 && !f.gone) { if (!f.dissolve) { f.mid(a); G.fx.magic(a, 40, f.color, .7, 3); } f.dissolve = clamp((t - 2.3) / .5); if (f.dissolve >= 1) f.gone = true; } if (f.sim && t > 3.4 && !(f === G.me && (!G.playing || G.ui.open === 'shop'))) respawn(f); } } } G.player.after(); if (!G.demo) { G.bots.manage(real); G.net.tick(real); } return dt;
 };
-const frame = now => {
-  requestAnimationFrame(frame); const real = Math.min((now - last) / 1000, .1); last = now; if (!(real > 0)) return; const dt = simulate(real, real);
+// one frame: the fighters move, then everything is drawn. The demo for the IU Arena video (demo.js) calls it with a fixed step
+g.tick = (real, demo) => {
+  demo?.input(); const dt = simulate(real, real);
   G.drawn = 0; for (const f of G.fighters.values()) if (G.drawn < MAXF) f.draw(dt); G.finish.draw(); G.bodies.count = G.drawn * PER; G.bodies.instanceMatrix.needsUpdate = G.bodies.instanceColor.needsUpdate = G.bodies.geometry.attributes.aGlow.needsUpdate = G.bodies.geometry.attributes.aSkin.needsUpdate = true; G.looks.flush();
-  G.player.camera(real); G.ui.social(); G.arena.frame(dt); g.spikes(dt); G.finish.frame(dt); G.fx.frame(dt); G.render.frame(real); G.render.govern(real); G.ui.frame(real); G.music(real);
+  G.player.camera(real); demo?.camera(real); if (!demo) G.ui.social(); G.arena.frame(dt); g.spikes(dt); G.finish.frame(dt); G.fx.frame(dt); G.render.frame(real); if (demo) return; G.render.govern(real); G.ui.frame(real); G.music(real);
 };
+const frame = now => { requestAnimationFrame(frame); const real = Math.min((now - last) / 1000, .1); last = now; if (real > 0) g.tick(real); };
 g.run = () => { last = performance.now(); requestAnimationFrame(frame);
   // a hidden tab gets no frames, but other players still need this machine
   // (the IU Arena build has no background workers: there a plain timer does it, slower in a hidden tab)

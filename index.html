@@ -19,7 +19,7 @@
   <h1>Combo<br>Combat</h1>
   <p id="load">Loading…</p>
   <label class="nm">Name<input id="name" maxlength="16" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"></label>
-  <button id="play" class="main" disabled>Enter the arena</button>
+  <button id="play" class="main">Enter the arena</button>
   <div class="row"><button id="tshop">Shop</button><button id="tlook">Style</button><button id="tmenu">Options and controls</button></div>
   <p id="net">Connecting…</p>
 </section>
@@ -64,7 +64,7 @@
 <aside id="menu" class="panel" hidden><header><h2>Options</h2><button class="x" aria-label="Close">×</button></header><div class="scroll">
   <div id="opts"></div>
   <h5>Play with friends</h5><p class="lead">Leave the room empty for the public arena. Everybody who types the same room name meets there.</p>
-  <div class="room"><input id="room" maxlength="24" placeholder="room name" autocomplete="off" spellcheck="false"><button id="go">Go</button><button id="copy">Copy link</button></div>
+  <div class="room"><input id="room" maxlength="24" placeholder="room name" autocomplete="off" spellcheck="false"><button id="go">Go</button><button id="copy" hidden>Copy link</button></div>
   <h5>Controls</h5><div id="keys"></div></div><button id="resume" class="main">Back to the fight</button></aside>
 <script type="module" src="js/main.js"></script>
 </body>

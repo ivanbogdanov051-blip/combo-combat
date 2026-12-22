@@ -12,13 +12,14 @@ To play with others, put this folder on any static host such as GitHub Pages. Ev
 ## IU Arena version
 
 `arena/index.html` is the same game built for IU Arena: one page, `style.css` and one `game.js` without imports. The site version above stays as it is.
-Build it with `npm run build:arena` and test it with `npm run test:arena` (needs `npm install` and, once, `npx playwright-core install chromium`).
+Build it with `npm run build:arena` and test it with `npm run test:arena` (needs `npm install` and, once, `npx playwright-core install chromium`). The tests: `tests/arena.test.mjs` (files, the IU launch check, the mouse, real rounds, progress, online play against an imitation of IU rooms), `tests/parity.test.mjs` (the original site and the Arena build side by side in every scene, screenshots in `tests/out/parity`) and `tests/demo.test.mjs` (the video demo).
 
 What is different there:
 - Online play goes through IU Arena rooms (up to 8 players) instead of PeerJS, and only after you pick Play online. Until somebody comes, you fight the bots.
 - Progress is saved in IU Arena under `progress.v1` instead of the browser, and it is checked (version, types, ranges) when it loads.
-- Nobody types: names come from two word lists (tap the name for another one), and chat is a set of ready phrases. Words that arrive from other players are only accepted if they are on those lists.
-- No room names or share links, no favicon, no background worker, no fullscreen request. Without pointer lock, the mouse turns the camera, and resting it at a side edge keeps turning.
+- Nobody types: names come from two word lists (tap the name for another one), and chat is a set of ready phrases: pick one, then Send. Words that arrive from other players are only accepted if they are on those lists.
+- No room names or share links (IU Arena gives the rooms), no favicon, no background worker, no fullscreen request. The mouse is caught on a click as on the site; if a page refuses that, the mouse turns the camera without it, and resting it at a side edge keeps turning.
+- A demo for the IU Arena video, only when `globalThis.IUArenaRecording === true` is set before the start: `js/demo.js`, the script in [IU-VIDEO.md](IU-VIDEO.md), recorded with `npm run record:demo`. It is in both versions and in no menu.
 - Coins, purchases and records are kept by each player's own game. IU Arena does not check them on its server yet.
 
 ## Controls
@@ -143,8 +144,8 @@ Nothing in Style makes you stronger.
 - `js/wardrobe.js`: skins, hats, pets and the rest. `js/looks.js`: draws them, with cloth and pet movement
 - `js/weapons.js`: the weapon models. `js/steel.js`: the flying swords, knives and blades of abilities and finishers. `js/emotes.js`: gestures and dances. `js/social.js`: chat, speech bubbles and the emote menu
 - `js/arena.js`, `js/fx.js`, `js/render.js`: the map, effects, image quality (smoothed edges, soft shading, glow, blur in the distance)
-- `js/net.js`: PeerJS multiplayer. `js/net-iu.js`: the same over IU Arena rooms. `js/net-core.js`: the messages both use. `js/save.js`: checks progress, IU Arena storage. `js/safe.js`: names and chat phrases for the Arena version `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)
+- `js/net.js`: PeerJS multiplayer. `js/net-iu.js`: the same over IU Arena rooms. `js/net-core.js`: the messages both use. `js/save.js`: checks progress, IU Arena storage. `js/safe.js`: names and chat phrases for the Arena version. `js/demo.js` and `js/seed.js`: the video demo. `js/bots.js`: computer fighters. Their level decides their health, damage, reactions and gear (`BOT` in `js/data.js`)
 
-- `scripts/build-arena.mjs`: builds `arena/`. `tests/arena.test.mjs`: the tests for it
+- `scripts/build-arena.mjs`: builds `arena/`. `scripts/record-demo.mjs`: records the demo frames. `tests/`: the tests for the Arena build (`all.mjs` runs them, `serve.mjs` is their local server)
 
 Progress is saved in the browser (in IU Arena, by IU Arena).

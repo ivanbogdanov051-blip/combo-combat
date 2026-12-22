@@ -1,1 +1,4 @@
 node_modules/
+# test screenshots and recorded demo frames: made on your computer, never committed
+tests/out/
+video/

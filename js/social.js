@@ -15,7 +15,7 @@ U.heard = (f, name, text) => {
 };
 U.send = text => { text = clean(text); if (!text || !G.me || IU && !safeLine(text)) return false; const n = performance.now(); if (n - lastSent < 700) { U.toast('Not so fast'); return false; } lastSent = n; G.net.cast({ k: 'ch', i: G.me.id, t: text }); U.heard(G.me, G.me.name, text); G.bots.hear?.(G.me, text); };
 U.say = on => {
-  if (on === U.saying || on && (!G.playing || !sv.set.chat)) return; if (on && U.open) U.close(); U.saying = on; $('say').hidden = !on; document.body.classList.toggle('saying', on); $('log').scrollTop = 1e6; G.player.reset(); if (!on) shut = performance.now(); if (IU) { if (on && document.pointerLockElement) document.exitPointerLock(); return; } const m = $('msg'); if (on) { m.value = ''; m.focus(); } else m.blur();
+  if (on === U.saying || on && (!G.playing || !sv.set.chat)) return; if (on && U.open) U.close(); U.saying = on; $('say').hidden = !on; document.body.classList.toggle('saying', on); $('log').scrollTop = 1e6; G.player.reset(); if (!on) shut = performance.now(); if (IU) { if (on) { U.sayOpened?.(); if (document.pointerLockElement) document.exitPointerLock(); } return; } const m = $('msg'); if (on) { m.value = ''; m.focus(); } else m.blur();
 };
 U.justSaid = () => U.saying || performance.now() - shut < 250;
 U.chatOn = () => { document.body.classList.toggle('nochat', !sv.set.chat); if (!sv.set.chat) { U.say(false); for (const b of bubbles.values()) b.e.remove(); bubbles.clear(); } };
@@ -42,10 +42,14 @@ U.socialInit = () => {
   $('emo').innerHTML = '<div>' + ELIST.map((k, i) => `<button data-e="${k}" class="${EMO[k].dance ? 'dan' : ''}"><kbd>${KEYS[i]}</kbd>${EMO[k].name}</button>`).join('') + '</div>'; $('emo').onclick = e => { const b = e.target.closest('[data-e]'); if (b) play(b.dataset.e); else U.emotes(false); }; U.chatOn();
 };
 
-// the IU Arena build: ready phrases instead of typing. Enter opens them, 1 to 0 or a click says one, Escape closes
+// the IU Arena build: ready phrases instead of typing, the same steps as typing a line and sending it.
+// A click or 1 to 0 picks a phrase, Send, Enter or a second click on it says it, Escape closes
 function quickInit() {
-  const q = $('say'); q.innerHTML = PHRASES.map((p, i) => `<button data-p="${i}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${p}</button>`).join('');
-  const say = i => { if (PHRASES[i] && U.send(PHRASES[i]) !== false) U.say(false); };
-  q.onclick = e => { const b = e.target.closest('[data-p]'); if (b) { e.stopPropagation(); say(+b.dataset.p); } };
-  addEventListener('keydown', e => { if (!U.saying) return; const d = /^Digit(\d)$/.exec(e.code); if (d) say((+d[1] + 9) % 10); else if (e.code === 'Escape' || e.code === 'Enter') U.say(false); else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
+  const q = $('say'); let pick = -1;
+  q.innerHTML = '<div class="ph">' + PHRASES.map((p, i) => `<button type="button" data-p="${i}">${i < 10 ? `<kbd>${(i + 1) % 10}</kbd>` : ''}${p}</button>`).join('') + '</div><div class="line"><span id="line">Pick a phrase</span><button type="button" class="send">Send</button></div>';
+  const choose = i => { pick = i; for (const b of q.querySelectorAll('[data-p]')) b.classList.toggle('on', +b.dataset.p === i); $('line').textContent = PHRASES[i] ?? 'Pick a phrase'; q.classList.toggle('picked', i >= 0); };
+  const send = () => { if (pick < 0) { G.sfx('no'); U.toast('Pick a phrase first'); return; } if (U.send(PHRASES[pick]) !== false) U.say(false); };
+  U.sayOpened = () => choose(-1);
+  q.onclick = e => { e.stopPropagation(); const b = e.target.closest('[data-p]'); if (b) { +b.dataset.p === pick ? send() : choose(+b.dataset.p); } else if (e.target.closest('.send')) send(); };
+  addEventListener('keydown', e => { if (!U.saying) return; const d = /^Digit(\d)$/.exec(e.code); if (d) choose((+d[1] + 9) % 10); else if (e.code === 'Enter') send(); else if (e.code === 'Escape') U.say(false); else return; e.preventDefault(); e.stopImmediatePropagation(); }, true);
 }

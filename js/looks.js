@@ -132,5 +132,5 @@ K.pic = (wear, slot, w = 120, h = 120) => {
   for (const [i, z, o, c] of DECO) if (show(i)) push(mk.compose(v1.copy(o).applyQuaternion(B.wq[i]).add(B.wp[i]), B.wq[i], z), c ? f.beye : f.bdark, c ? f.eyeGlow ? GLOW : 0 : f.bskin, null, 0);
   for (const [k, i] of [['back', 1], ['face', 2], ['hat', 2]]) { const id = f.wear[k]; if (!id) continue; LOOKS[id].chains?.forEach((c, j) => { for (let r = 0; r < 24; r++) { const n = T.n; chain(f, id + j, c, B.wp[i], B.wq[i], 1, .05, null, 0); T.n = n; } }); wearItem(f, id, B.wp[i], B.wq[i], 1, 0, null, 0); }
   if (f.wear.pet) { const L = LOOKS[f.wear.pet]; s.m = {}; item(f, L, slot === 'pet' ? v3.set(0, 0, 0) : v3.set(.85, L.fly ? 21.3 : 20, .1), pq.identity(), L.k || 1, null, 0); mini(f, L, L.k || 1, 0); }
-  flush(); T = keep; shot.boundingBox = null; const o = new THREE.Group(), g = new THREE.Group(); g.add(shot); g.rotation.y = slot === 'back' ? Math.PI - .6 : slot ? .55 : .4; o.add(g); o.rotation.x = slot === 'pet' ? .3 : .14; const url = G.render.snap(o, w, h, .5); g.remove(shot); return url;
+  flush(); T = keep; shot.boundingBox = null; const o = new THREE.Group(), g = new THREE.Group(); g.add(shot); g.rotation.y = slot === 'back' ? Math.PI - .6 : slot ? .55 : .4; o.add(g); o.rotation.x = slot === 'pet' ? .3 : .14; const pic = G.render.snap(o, w, h, .5); g.remove(shot); return pic;
 };

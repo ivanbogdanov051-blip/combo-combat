@@ -6,7 +6,11 @@
   "scripts": {
     "start": "node scripts/serve.mjs",
     "build:arena": "node scripts/build-arena.mjs",
-    "test:arena": "node scripts/build-arena.mjs && node tests/arena.test.mjs"
+    "test:arena": "node scripts/build-arena.mjs && node tests/all.mjs",
+    "test:launch": "node tests/arena.test.mjs",
+    "test:parity": "node tests/parity.test.mjs",
+    "test:demo": "node tests/demo.test.mjs",
+    "record:demo": "node scripts/build-arena.mjs && node scripts/record-demo.mjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

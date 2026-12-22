@@ -125,7 +125,7 @@ Q.init = () => {
   }
   // draw everything once, out of sight, so that the first finisher does not stutter
   rocks.init(); for (const fn of Q.inits) fn(); for (const k of KINDS) F.blade({ k, p: V(0, -30, 0), d: UP, s: .01, c: WHITE, life: 1.5 });
-  const all = Object.values(pools).flat(); for (const o of all) { o.frustumCulled = false; o.visible = true; o.scale.setScalar(.001); o.position.y = -9; } for (const k of ['ring', 'dome', 'beam', 'ray', 'funnel', 'slash']) { const r = F.wave(k, V(0, -30, 0), .01, 1, WHITE); if (r) r.m.frustumCulled = false; } setTimeout(() => { for (const o of all) if (!o.S) o.visible = false; }, 2500);
+  const all = Object.values(pools).flat(); for (const o of all) { o.frustumCulled = false; o.visible = true; o.scale.setScalar(.001); o.position.y = -9; } for (const k of ['ring', 'dome', 'beam', 'ray', 'funnel', 'slash']) { const r = F.wave(k, V(0, -30, 0), .01, 1, WHITE); if (r) r.m.frustumCulled = false; } Q.rest = () => { for (const o of all) if (!o.S) o.visible = false; }; if (!G.demo) setTimeout(Q.rest, 2500);          // the demo puts them away itself, on its own clock
 };
 const free = S => { for (const n in pools) for (const o of pools[n]) if (o.visible && (!o.S || o.S.f.sc !== o.S)) o.visible = false; };
 

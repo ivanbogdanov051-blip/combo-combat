@@ -24,9 +24,9 @@ let html = readFileSync(join(root, 'index.html'), 'utf8');
 const swaps = [
   [/<link rel="icon".*\r?\n/, ''],
   [/<label class="nm">Name<input id="name"[^>]*><\/label>/, '<div class="nm">Name<button id="nameb" type="button" title="Pick another name"></button></div>'],
-  ['<button id="play" class="main" disabled>Enter the arena</button>', '<button id="play" class="main" type="button" data-iu-start>Enter the arena</button>\n  <button class="onl alt" type="button">Play online</button>'],
+  ['<button id="play" class="main">Enter the arena</button>', '<button id="play" class="main" type="button" data-iu-start>Enter the arena</button>\n  <button class="onl alt" type="button">Play online</button>'],
   [/<form id="say" hidden>.*?<\/form>/, '<div id="say" class="quick" hidden></div>'],
-  [/<h5>Play with friends<\/h5>.*?<\/div>/s, '<h5>Play online</h5><p class="lead">Online rooms come from IU Arena and hold up to 8 players. Chat there is made of ready phrases. Until somebody comes, the bots fight you.</p>\n  <div class="room"><button class="onl" type="button">Play online</button></div>'],
+  [/<h5>Play with friends<\/h5>.*?<\/div>/s, '<h5>Play online</h5><p class="lead">Online rooms come from IU Arena and hold up to 8 players. Chat there is made of ready phrases. Until somebody comes, the bots fight you.</p>\n  <div class="room"><button id="go" class="onl" type="button">Play online</button></div>'],
   ['<script type="module" src="js/main.js"></script>', '<script src="game.js"></script>'],
 ];
 for (const [a, b] of swaps) { const n = html.replace(a, b); if (n === html) throw new Error('index.html changed, the Arena build does not know this part any more: ' + a); html = n; }
@@ -38,7 +38,7 @@ const css = readFileSync(join(out, 'style.css'), 'utf8'), bad = [];
 const rules = [
   [/<form|<input|<iframe|<textarea|<select|<a\s|<link rel="(?:icon|manifest|preconnect)|type="module"|\basync\b/i, html, 'index.html'],
   [/https?:\/\//, html, 'index.html'], [/@import|url\((?!["']?data:)/, css, 'style.css'],
-  [/\bimport\s*\(|\bimport\s+[\w{*]|\beval\s*\(|new Function|\bWebSocket\b|\bfetch\s*\(|XMLHttpRequest|sendBeacon|\bWorker\s*\(|importScripts|localStorage|sessionStorage|indexedDB|\blocation\.|history\.|window\.open|\.open\(|clipboard|requestFullscreen|\bpeerjs\b/i, js, 'game.js'],
+  [/\bimport\s*\(|\bimport\s+[\w{*]|\beval\s*\(|new Function|\bWebSocket\b|\bfetch\s*\(|XMLHttpRequest|sendBeacon|\bWorker\s*\(|importScripts|\.src\s*=|src="\$\{|new Image\b|localStorage|sessionStorage|indexedDB|\blocation\.|history\.|window\.open|\.open\(|clipboard|requestFullscreen|\bpeerjs\b/i, js, 'game.js'],
 ];
 for (const [re, text, file] of rules) { const m = text.match(re); if (m) bad.push(`${file}: ${m[0]} … ${text.slice(Math.max(0, m.index - 60), m.index + 60).replace(/\s+/g, ' ')}`); }
 const size = ['index.html', 'style.css', 'game.js'].reduce((s, f) => s + statSync(join(out, f)).size, 0);

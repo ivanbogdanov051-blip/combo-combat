@@ -47,7 +47,7 @@ export async function loadArena() {
   G.applySave(isObj(o) && o.v === VER ? o.save : {});
 }
 // write now. Normal saves wait a moment, so a burst of rewards makes one write
-export async function flush() { clearTimeout(timer); timer = 0; try { await write(KEY, JSON.stringify({ v: VER, save: G.save })); S.at = Date.now(); } catch (e) { console.warn('progress was not saved', e); } }
+export async function flush() { if (G.demo) return; clearTimeout(timer); timer = 0; try { await write(KEY, JSON.stringify({ v: VER, save: G.save })); S.at = Date.now(); } catch (e) { console.warn('progress was not saved', e); } }
 if (IU) {
   G.arenaStore = () => { if (!timer) timer = setTimeout(flush, 900); };
   iu?.on?.('saved', ({ rev } = {}) => { S.rev = rev; });

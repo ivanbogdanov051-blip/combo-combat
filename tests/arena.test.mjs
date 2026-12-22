@@ -3,9 +3,11 @@
 // What it does:
 //  1. files: paths, letter case, sizes, nothing loaded from outside, one HTML with everything inlined for offline tests
 //  2. the launch check from the IU Arena instructions, unchanged, at 1280x720 (mouse) and 390x844 (touch)
-//  3. a real round on both screens: start, fight, sound, rewards, knocked out, back in the fight, no console errors
-//  4. progress: change it, save(), open a clean window, compare progress() before the first press
-//  5. online play against a LOCAL IMITATION of IUArena rooms (not the IU servers): two players, an action of the first
+//  3. the mouse: caught on a click, the camera turns both ways past the screen edges, Escape, caught again; and a page that refuses
+//  4. a real round on both screens: start, fight, sound, rewards, knocked out, back in the fight, no console errors
+//     (in Chromium allowed to use the graphics card: see "browser" below)
+//  5. progress: change it, save(), open a clean window, compare progress() before the first press
+//  6. online play against a LOCAL IMITATION of IUArena rooms (not the IU servers): two players, an action of the first
 //     reaches the second, a repeated pack is ignored, leaving and coming back
 // The test code and the IUArena imitation stay here; nothing of it goes into the game.
 import { chromium } from 'playwright-core';
@@ -32,7 +34,7 @@ ok('UTF-8 page with a start button marked data-iu-start', /<meta charset="utf-8"
 ok('stylesheet and plain script at the end of body', html0.includes('<link rel="stylesheet" href="style.css">') && /<script src="game.js"><\/script>\s*<\/body>/.test(html0));
 const css = readFileSync(join(dir, 'style.css'), 'utf8'), js = readFileSync(join(dir, 'game.js'), 'utf8');
 ok('no form, text input, iframe, link out, favicon, manifest or preconnect in the page', !/<form|<input|<iframe|<textarea|<a\s|rel="(icon|manifest|preconnect)"/i.test(html0));
-ok('no imports, eval, network, workers, storage, other windows or address changes in game.js', !/\bimport\s*\(|\bimport\s+[\w{*]|\beval\s*\(|new Function|WebSocket|\bfetch\s*\(|XMLHttpRequest|sendBeacon|\bWorker\s*\(|localStorage|sessionStorage|indexedDB|\blocation\.|history\.|window\.open|\.reload\(|requestFullscreen|clipboard/.test(js));
+ok('no imports, eval, network, workers, storage, other windows or address changes in game.js', !/\bimport\s*\(|\bimport\s+[\w{*]|\beval\s*\(|new Function|WebSocket|\bfetch\s*\(|XMLHttpRequest|sendBeacon|\bWorker\s*\(|\.src\s*=|src="\$\{|new Image\b|localStorage|sessionStorage|indexedDB|\blocation\.|history\.|window\.open|\.reload\(|requestFullscreen|clipboard/.test(js));
 ok('no outside fonts or files in style.css', !/@import|@font-face|url\((?!["']?data:)/.test(css));
 // one HTML with everything inside, as Arena puts it together
 const html = html0.replace('<link rel="stylesheet" href="style.css">', () => `<style>${css}</style>`).replace('<script src="game.js"></script>', () => `<script>${js.replace(/<\/script/gi, '<\\/script')}</script>`);
@@ -40,8 +42,9 @@ ok('inlined page is under 16 MiB', html.length < 16 * 1024 * 1024, `${(html.leng
 
 // ---------- browser ----------
 // a clean Chromium from Playwright (npx playwright-core install chromium). Installed Chrome 159 crashes on a sandboxed srcdoc frame by itself
-// clean: no flags, drawing on the processor (SwiftShader), like a test machine without a graphics card: launch checks
-// gpu: the same Chromium allowed to use this computer's graphics card, like a player: rounds, progress, online play
+// clean, no flags: it draws on the processor (SwiftShader), like a test machine without a graphics card. Every test runs in
+// it except the real rounds: there it makes 1.4 frames a second at 1280x720 (the game runs at a seventh of its speed), so
+// the rounds use the same Playwright Chromium allowed to use this computer's graphics card, like a player's browser
 const exe = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {};
 const browser = await chromium.launch(exe), gpu = await chromium.launch({ ...exe, args: ['--use-angle=d3d11'] });
 
@@ -55,7 +58,7 @@ async function checkLaunch(browser, html, touch) {
     page.on('pageerror', e => issues.push(e.name))
     page.on('dialog', d => { issues.push('dialog'); d.dismiss().catch(()=>{}) })
     await ctx.route('**/*', route => { issues.push('external'); return route.abort() })
-    await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0"><iframe sandbox="allow-scripts" style="border:0;width:100vw;height:100vh"></iframe>')
+    await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0"><iframe sandbox="allow-scripts allow-pointer-lock" style="border:0;width:100vw;height:100vh"></iframe>')
     const [f] = await Promise.all([
       page.waitForEvent('framenavigated', {predicate: frame => frame.url()==='about:srcdoc'}),
       page.locator('iframe').evaluate((f, code) => { f.srcdoc = code }, html)
@@ -83,7 +86,7 @@ async function checkLaunch(browser, html, touch) {
 async function loading(touch) {
   const viewport = touch ? { width: 390, height: 844 } : { width: 1280, height: 720 }, ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, offline: true });
   try {
-    const page = await ctx.newPage(); await page.setContent('<body style="margin:0"><iframe sandbox="allow-scripts" style="border:0;width:100vw;height:100vh"></iframe>');
+    const page = await ctx.newPage(); await page.setContent('<body style="margin:0"><iframe sandbox="allow-scripts allow-pointer-lock" style="border:0;width:100vw;height:100vh"></iframe>');
     const [f] = await Promise.all([page.waitForEvent('framenavigated', { predicate: fr => fr.url() === 'about:srcdoc' }), page.locator('iframe').evaluate((el, code) => { el.srcdoc = code; }, html)]); await f.waitForLoadState();
     let worst = 0; const t0 = Date.now(); while (Date.now() - t0 < 30000) { const t = Date.now(); const done = await f.evaluate(() => document.getElementById('load').hidden); worst = Math.max(worst, Date.now() - t); if (done) break; await wait(50); }
     for (let i = 0; i < 10; i++) { const t = Date.now(); await f.evaluate(() => 1); worst = Math.max(worst, Date.now() - t); await wait(100); }   // and the first frames
@@ -109,7 +112,7 @@ const probe = seed => {
     send: d => globalThis.__iuRelay?.('send', JSON.stringify(d)),
   };
 };
-async function open(touch, seed = null, relay = null, b = gpu) {
+async function open(touch, seed = null, relay = null, sandbox = 'allow-scripts allow-pointer-lock', b = browser) {
   const viewport = touch ? { width: 390, height: 844 } : { width: 1280, height: 720 };
   const ctx = await b.newContext({ viewport, hasTouch: touch, isMobile: touch, offline: true, serviceWorkers: 'block' });
   const page = await ctx.newPage(), errors = [];
@@ -119,7 +122,7 @@ async function open(touch, seed = null, relay = null, b = gpu) {
   await ctx.route('**/*', route => { errors.push('external ' + route.request().url()); return route.abort(); });
   await ctx.addInitScript(probe, seed);
   if (relay) await page.exposeBinding('__iuRelay', (src, kind, data) => relay(kind, data));
-  await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0"><iframe sandbox="allow-scripts" style="border:0;width:100vw;height:100vh"></iframe>');
+  await page.setContent(`<meta name="viewport" content="width=device-width, initial-scale=1"><body style="margin:0"><iframe sandbox="${sandbox}" style="border:0;width:100vw;height:100vh"></iframe>`);
   const [f] = await Promise.all([page.waitForEvent('framenavigated', { predicate: fr => fr.url() === 'about:srcdoc' }), page.locator('iframe').evaluate((el, code) => { el.srcdoc = code; }, html)]);
   await f.waitForLoadState();
   const T = (m, ...a) => f.evaluate(([m, a]) => globalThis.IUArenaTest[m](...a), [m, a]);
@@ -131,9 +134,35 @@ const tap = async (w, sel) => { const b = await w.f.locator(sel).first().boundin
 const visible = (w, sel) => w.f.evaluate(sel => { const e = document.querySelector(sel); if (!e) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none' && r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1; }, sel);
 const num = s => Object.fromEntries([...String(s).matchAll(/(\w+) (\d+)/g)].map(m => [m[1], +m[2]]));
 
-// ---------- 3. a real round on both screens ----------
+// ---------- 3. the mouse: caught on a click, turning past both screen edges, Escape, caught again ----------
+const yaw = async w => +String(await w.T('view')).match(/-?\d+\.\d+/)[0];
+async function mouse(sandbox) {
+  const refused = !sandbox.includes('allow-pointer-lock'), name = refused ? 'page that refuses the mouse catch' : 'mouse catch';
+  const w = await open(false, { store: { 'progress.v1': JSON.stringify({ v: 1, save: { set: { bots: 0 } } }) } }, null, sandbox);
+  try {
+    await ready(w); await tap(w, '#play'); await until(async () => (await w.T('state')).startsWith('arena'), 15000); await wait(600);
+    const v0 = await w.T('view'); ok(`${name}: a click on the start button ${refused ? 'leaves the mouse free' : 'catches the mouse'}`, refused ? /free, the page may not/.test(v0) : /caught/.test(v0), v0);
+    const { width: W, height: H } = w.viewport;
+    // caught: the mouse moves on past the edge of the screen. Free: it rests at the edge, which keeps turning
+    const sweep = async dir => { const a = await yaw(w); await w.page.mouse.move(W / 2, H / 2); for (let i = 1; i <= 12; i++) { await w.page.mouse.move(refused ? clampX(W / 2 + dir * i * 60, W) : W / 2 + dir * i * 160, H / 2); await wait(30); } if (refused) await wait(1500); return (await yaw(w)) - a; };
+    const clampX = (x, W) => Math.max(1, Math.min(W - 2, x));
+    const right = await sweep(1), left = await sweep(-1), edge = W / 2 * .0023;      // how far half a screen of mouse turns the camera
+    ok(`${name}: the camera turns both ways, further than the screen edge`, right < -edge && left > edge, `right ${right.toFixed(2)}, left ${left.toFixed(2)} (half a screen is ${edge.toFixed(2)})`);
+    await w.page.keyboard.press('Escape'); await wait(500);
+    const s1 = await w.T('state'), v1 = await w.T('view'); ok(`${name}: Escape lets the mouse go and opens the menu`, s1 === 'arena, menu' && /free/.test(v1), `${s1}; ${v1}`);
+    await w.page.mouse.click(40, H / 2); await wait(600);
+    const s2 = await w.T('state'), v2 = await w.T('view'); ok(`${name}: a click in the arena goes back to the fight${refused ? '' : ' and catches the mouse again'}`, s2 === 'arena' && (refused || /caught/.test(v2)), `${s2}; ${v2}`);
+    // the browser itself reports the refusal once in the console; the game must not ask again and again
+    const own = w.errors.filter(e => /Blocked pointer lock/.test(e)), other = w.errors.filter(e => !own.includes(e));
+    ok(`${name}: no errors`, !other.length && own.length <= (refused ? 1 : 0), other.length ? other.slice(0, 3).join(' | ') : refused ? `the browser's own refusal message ${own.length} time(s), asked once` : '');
+  } catch (e) { ok(name, false, e.message); } finally { await w.ctx.close(); }
+}
+await limit(mouse('allow-scripts allow-pointer-lock'), 120000, 'mouse').catch(e => ok('mouse catch', false, e.message));
+await limit(mouse('allow-scripts'), 120000, 'mouse refused').catch(e => ok('mouse refused', false, e.message));
+
+// ---------- 4. a real round on both screens ----------
 async function round(touch) {
-  const name = touch ? '390x844 touch' : '1280x720 mouse', w = await open(touch, { store: {} });
+  const name = touch ? '390x844 touch' : '1280x720 mouse', w = await open(touch, { store: {} }, null, undefined, gpu);
   try {
     await ready(w); const p0 = num(await w.T('progress'));
     ok(`${name}: title buttons visible`, await visible(w, '#play') && await visible(w, '#tshop') && await visible(w, '.onl'));
@@ -164,7 +193,7 @@ async function round(touch) {
 await limit(round(false), 260000, 'round 1280').catch(e => ok('round 1280', false, e.message));
 await limit(round(true), 260000, 'round 390').catch(e => ok('round 390', false, e.message));
 
-// ---------- 4. progress survives a new window ----------
+// ---------- 5. progress survives a new window ----------
 for (const async of [false, true]) {
   const tag = async ? 'storage answering with promises' : 'storage answering at once';
   try {
@@ -191,7 +220,7 @@ try {
   const d = await open(false, { store: { 'progress.v1': '{oops' } }); ok('broken progress starts fresh', num(await d.T('progress')).level === 1); await d.ctx.close();
 } catch (e) { ok('forged progress', false, e.message); }
 
-// ---------- 5. online play, against a LOCAL IMITATION of IUArena rooms ----------
+// ---------- 6. online play, against a LOCAL IMITATION of IUArena rooms ----------
 try {
   const room = new Map(), packs = [], sizes = [], times = new Map(); let replayB = null;
   const emit = async (w, e, p) => { w.q = (w.q || Promise.resolve()).then(() => w.f.evaluate(([e, p]) => globalThis.__iuEmit(e, p), [e, p]).catch(() => {})); return w.q; };
@@ -215,7 +244,7 @@ try {
   const rate = Math.max(...[...times.values()].map(t => { let best = 0; for (let i = 0; i < t.length; i++) { let n = 0; for (let j = i; j < t.length && t[j] - t[i] < 1000; j++) n++; best = Math.max(best, n); } return best; }));
   ok('[imitation] at most 20 messages a second, each under 4 KiB', rate <= 20 && Math.max(...sizes) < 4096, `busiest second ${rate}, biggest ${Math.max(...sizes)} bytes, ${sizes.length} packs`);
   // A leaves, then comes back in a new window (new session)
-  room.delete('A'); roster(); await until(async () => !/2 players/.test(await seen(B)), 8000); ok('[imitation] the second sees the first leave', !/2 players/.test(await seen(B)), `B: "${await seen(B)}"`);
+  room.delete('A'); roster(); await until(async () => !/2 players/.test(await seen(B)), 20000); ok('[imitation] the second sees the first leave', !/2 players/.test(await seen(B)), `B: "${await seen(B)}"`);
   await A.ctx.close(); const A2 = await open(false, { store: quiet }, relay('A')); members.set('A', A2); await ready(A2); await A2.T('join'); await wait(2500);
   ok('[imitation] the first comes back', /2 players/.test(await seen(B)) && /2 players/.test(await seen(A2)), `B: "${await seen(B)}"`);
   const r3 = await B.T('received'); await A2.T('send'); await until(async () => (await B.T('received')) > r3, 5000); ok('[imitation] actions after coming back arrive', (await B.T('received')) > r3);
