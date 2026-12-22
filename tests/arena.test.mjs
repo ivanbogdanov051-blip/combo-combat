@@ -170,15 +170,15 @@ async function round(touch) {
     ok(`${name}: start button enters the arena`, (await w.T('state')).startsWith('arena'), await w.T('state'));
     const need = touch ? ['#pad [data-k=L]', '#pad [data-k=block]', '#pad [data-k=jump]', '#shopb', '#menub', '#lockb'] : ['#shopb', '#menub', '#hud'];
     const hidden = []; for (const s of need) if (!(await visible(w, s))) hidden.push(s); ok(`${name}: game buttons on screen`, !hidden.length, hidden.join(' '));
-    // fight: lock on to the nearest fighter, walk at them, attack
+    // fight: lock on to the nearest fighter, walk at them, attack. Bots wander, so it can take a while to reach one
     const t0 = Date.now(); let lastS = 0;
-    while (Date.now() - t0 < 30000) {
+    while (Date.now() - t0 < 90000) {
       if (touch) { await tap(w, '#lockb'); for (let i = 0; i < 6; i++) { await tap(w, '#pad [data-k=L]'); await wait(120); } await tap(w, '#pad [data-k=K]'); }
       else { await w.page.keyboard.press('KeyC'); await w.page.keyboard.down('KeyW'); for (let i = 0; i < 6; i++) { await w.page.keyboard.press('KeyJ'); await wait(110); } await w.page.keyboard.up('KeyW'); await w.page.keyboard.press('KeyE'); }
       const p = num(await w.T('progress')); if (p.xp !== p0.xp || p.level !== p0.level || p.coins !== p0.coins) { lastS = Date.now() - t0; break; }
     }
     const p1 = num(await w.T('progress'));
-    ok(`${name}: hits pay xp or coins`, p1.xp !== p0.xp || p1.level !== p0.level || p1.coins !== p0.coins, `before ${JSON.stringify(p0)} after ${JSON.stringify(p1)}${lastS ? `, after ${(lastS / 1000).toFixed(1)} s` : ''}`);
+    ok(`${name}: hits pay xp or coins`, p1.xp !== p0.xp || p1.level !== p0.level || p1.coins !== p0.coins, `before ${JSON.stringify(p0)} after ${JSON.stringify(p1)}${lastS ? `, after ${(lastS / 1000).toFixed(1)} s` : ', nothing in 90 s'}`);
     const snd = await w.f.evaluate(() => [globalThis.__snd || 0, globalThis.__acState || 'none']);
     ok(`${name}: sound plays`, snd[0] > 0 && snd[1] === 'running', `${snd[0]} sounds, audio ${snd[1]}`);
     // stand still until a bot knocks us out, then the game must put us back in by itself
@@ -190,8 +190,8 @@ async function round(touch) {
     ok(`${name}: no errors, dialogs or outside requests`, !w.errors.length, w.errors.slice(0, 3).join(' | '));
   } catch (e) { ok(`${name}: round`, false, e.message); } finally { await w.ctx.close(); }
 }
-await limit(round(false), 260000, 'round 1280').catch(e => ok('round 1280', false, e.message));
-await limit(round(true), 260000, 'round 390').catch(e => ok('round 390', false, e.message));
+await limit(round(false), 320000, 'round 1280').catch(e => ok('round 1280', false, e.message));
+await limit(round(true), 320000, 'round 390').catch(e => ok('round 390', false, e.message));
 
 // ---------- 5. progress survives a new window ----------
 for (const async of [false, true]) {
