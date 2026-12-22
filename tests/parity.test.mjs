@@ -92,7 +92,7 @@ const letGo = w => w.touch ? null : G(w, () => document.exitPointerLock());
 const escape = async w => (await G(w, () => !!document.pointerLockElement)) ? letGo(w) : key(w, 'Escape');
 const key = (w, k) => w.p.keyboard.press(k);
 // what is in the 3D scene: every object by kind and material (all of them: which are visible changes from frame to frame), the fighters, the particles, and the rewards
-const world = w => G(w, () => { const kinds = {}; window.G.render.scene.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite || o.isLine) { const k = o.type + '/' + [].concat(o.material).map(m => m?.type).join('+'); kinds[k] = (kinds[k] || 0) + 1; } }); const s = window.G.save; return { kinds, fighters: window.G.fighters.size, parts: window.G.fx.count || 0, coins: s.coins, xp: s.xp, lvl: s.lvl, kills: s.kills }; });
+const world = w => G(w, () => { const kinds = {}; window.G.render.scene.traverse(o => { if (o.isMesh || o.isPoints || o.isSprite || o.isLine) { const k = o.type + '/' + [].concat(o.material).map(m => m?.type).join('+'); kinds[k] = (kinds[k] || 0) + 1; } }); const s = window.G.save; return { kinds, full: (window.G.me?.rage ?? 0) >= 100, fighters: window.G.fighters.size, parts: window.G.fx.count || 0, coins: s.coins, xp: s.xp, lvl: s.lvl, kills: s.kills }; });
 
 let n = 0;
 async function scene(o, a, name, act = async () => {}) {
@@ -141,9 +141,15 @@ for (const touch of [false, true]) {
     // without a graphics card the game runs slowly, so both keep fighting the same way until both have earned something
     const gain = (x, y) => (y.coins - x.coins) + (y.xp - x.xp) + (y.lvl - x.lvl) * 100, t0 = Date.now();
     do await Promise.all([fight(o), fight(a)]); while (Date.now() - t0 < 120000 && !(gain(before.o, await world(o)) > 0 && gain(before.a, await world(a)) > 0));
+    // a live fight does not go the same way twice: the Overdrive button shows once the bar is full and stays until it is used.
+    // If only one page has filled it, the other keeps fighting until it has too, so both show the same buttons
+    const full = async w => (await world(w)).full;
+    while (Date.now() - t0 < 200000 && await full(o) !== await full(a)) await fight(await full(o) ? a : o);
+    const bars = { o: await full(o), a: await full(a) };
+    if (bars.o !== bars.a) ok(`${vp} episode: the same Overdrive state`, false, `original ${bars.o ? 'full' : 'not full'}, arena ${bars.a ? 'full' : 'not full'} after 200 s`);
     await scene(o, a, 'the same episode');
     const after = { o: await world(o), a: await world(a) };
-    ok(`${vp} episode: rewards in both`, gain(before.o, after.o) > 0 && gain(before.a, after.a) > 0, `${((Date.now() - t0) / 1000).toFixed(0)} s of fighting; original +${after.o.coins - before.o.coins} coins +${after.o.xp - before.o.xp} xp, arena +${after.a.coins - before.a.coins} coins +${after.a.xp - before.a.xp} xp`);
+    ok(`${vp} episode: rewards in both`, gain(before.o, after.o) > 0 && gain(before.a, after.a) > 0, `${((Date.now() - t0) / 1000).toFixed(0)} s of fighting, Overdrive bar ${after.o.full ? 'full' : 'not full'} in both; original +${after.o.coins - before.o.coins} coins +${after.o.xp - before.o.xp} xp, arena +${after.a.coins - before.a.coins} coins +${after.a.xp - before.a.xp} xp`);
     const kinds = Object.keys(after.o.kinds).filter(k => !after.a.kinds[k]);
     ok(`${vp} episode: the same kinds of objects and effects in the 3D scene`, !kinds.length && after.a.fighters === after.o.fighters, kinds.length ? 'missing in Arena: ' + kinds.join(', ') : `${Object.keys(after.o.kinds).length} kinds, ${after.o.fighters} fighters in both`);
     ok(`${vp}: no errors in either page`, !o.errors.length && !a.errors.length, [...o.errors, ...a.errors].slice(0, 3).join(' | '));
